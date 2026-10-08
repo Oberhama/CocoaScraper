@@ -1,0 +1,19 @@
+        <div class="page" id="page-ico-detection">
+            <div class="card">
+                <div class="card-header"><h3>F-18: ICO-Nummern Erkennung</h3></div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label>Text zur Analyse</label>
+                        <textarea id="ico-text" placeholder="Lieferung 07/2024/00142 aus Yirgacheffe, ergaenzt durch Lot 08/2024/00087 aus Huila..."></textarea>
+                        <div class="form-help">Erkennt ICO-Nummern im Format XX/XXXX/XXXXX (z.B. 07/2024/00142)</div>
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn btn-primary" onclick="detectIco()">ICO-Nummern erkennen</button>
+                        <button class="btn btn-secondary" onclick="scanIcoAll()">Alle Lots scannen</button>
+                    </div>
+                    <div id="ico-result" style="margin-top:1rem;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ Export (F-14/F-15) ══ -->

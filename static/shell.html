@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSCTS - Coffee Supply Chain Traceability</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/components.css">
+    <link rel="stylesheet" href="/static/css/runs.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#9749;</text></svg>">
+</head>
+<body>
+
+<!-- ═══ Sidebar ═══ -->
+<nav class="sidebar">
+    <div class="sidebar-brand">
+        <h1>&#9749; CSCTS</h1>
+        <small>Coffee Supply Chain Traceability</small>
+    </div>
+    <div class="sidebar-nav">
+        <div class="nav-section">Uebersicht</div>
+        <a class="nav-item active" data-page="dashboard">
+            <span class="icon">&#9635;</span> Dashboard
+        </a>
+
+        <div class="nav-section">Datenquellen</div>
+        <a class="nav-item" data-page="roaster-domains">
+            <span class="icon">&#9737;</span> Roaster Domains
+        </a>
+        <a class="nav-item" data-page="importer-domains">
+            <span class="icon">&#9873;</span> Importer Domains
+        </a>
+
+        <div class="nav-section">Pipeline</div>
+        <a class="nav-item" data-page="pipeline">
+            <span class="icon">&#9881;</span> Crawling & Extraktion
+        </a>
+        <a class="nav-item" data-page="normalization">
+            <span class="icon">&#8644;</span> Normalisierung
+        </a>
+
+        <div class="nav-section">Analyse</div>
+        <a class="nav-item" data-page="data-explorer">
+            <span class="icon">&#9783;</span> Daten-Explorer
+        </a>
+        <a class="nav-item" data-page="matching">
+            <span class="icon">&#10697;</span> Fingerprint Matching
+        </a>
+        <a class="nav-item" data-page="exporter-mapping">
+            <span class="icon">&#8644;</span> Exporter Mapping
+        </a>
+        <!-- AENDERUNG 10.06.2026: Trade-Data-Enrichment fuer Exporter/Trader -->
+        <a class="nav-item" data-page="trade-data">
+            <span class="icon">&#9878;</span> Trade-Daten
+        </a>
+        <a class="nav-item" data-page="ico-detection">
+            <span class="icon">#</span> ICO-Erkennung
+        </a>
+
+        <div class="nav-section">System</div>
+        <a class="nav-item" data-page="export">
+            <span class="icon">&#8681;</span> Export
+        </a>
+        <!-- AENDERUNG 08.03.2026: Neuer Runs-Tab fuer Live-Crawl-Monitoring -->
+        <a class="nav-item" data-page="runs">
+            <span class="icon">&#9654;</span> Runs
+            <span class="runs-indicator"></span>
+        </a>
+        <a class="nav-item" data-page="errors">
+            <span class="icon">&#9888;</span> Error Log
+        </a>
+        <a class="nav-item" data-page="settings">
+            <span class="icon">&#9881;</span> Einstellungen
+        </a>
+    </div>
+    <div class="sidebar-footer">
+        CSCTS v1.0 &middot; F-01 bis F-18
+    </div>
+</nav>
+
+<!-- ═══ Main Content ═══ -->
+<div class="main">
+    <div class="topbar">
+        <h2 id="page-title">Dashboard</h2>
+        <div class="topbar-actions">
+            <!-- AENDERUNG [30.08.2026]: W2.5 — aktualisiert die AKTIVE Seite,
+                 nicht mehr fest die Dashboard-Kacheln -->
+            <button class="btn btn-secondary btn-sm" onclick="refreshActivePage()">&#8635; Aktualisieren</button>
+        </div>
+    </div>
+
+    <div class="content">
+
+        <!-- ══ Dashboard ══ -->
+<!-- SEITEN -->
+
+<!-- Toast container -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- Loading overlay -->
+<!-- AENDERUNG 08.03.2026: Cancel-Button entfernt — Cancel nur noch im Runs-Tab -->
+<div class="loading-overlay" id="loading">
+    <div class="spinner"></div>
+    <span style="color:var(--medium-roast);font-size:0.9rem;">Verarbeitung...</span>
+</div>
+
+<script src="/static/js/filters.js?v=4"></script>
+<script src="/static/js/app.js?v=6"></script>
+<!-- AENDERUNG [30.08.2026]: W2.1 — gemeinsames Polling-Modul, muss VOR
+     pipeline.js/runs.js/runs_trade.js geladen sein -->
+<script src="/static/js/polling.js?v=1"></script>
+<script src="/static/js/domains.js?v=9"></script>
+<script src="/static/js/pipeline.js?v=11"></script>
+<script src="/static/js/normalize.js?v=3"></script>
+<script src="/static/js/runs.js?v=4"></script>
+<script src="/static/js/runs_trade.js?v=2"></script>
+<script src="/static/js/data.js?v=9"></script>
+<script src="/static/js/exporters.js?v=2"></script>
+<script src="/static/js/trade.js?v=14"></script>
+<script src="/static/js/trade_drilldown.js?v=2"></script>
+<script src="/static/js/settings.js?v=9"></script>
+<script src="/static/js/settings_weights.js?v=1"></script>
+<script src="/static/js/gapfill.js?v=4"></script>
+</body>
+</html>

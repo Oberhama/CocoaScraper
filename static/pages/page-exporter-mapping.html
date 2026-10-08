@@ -1,0 +1,53 @@
+        <div class="page" id="page-exporter-mapping">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Exporter Mapping (Tochter &#8594; Mutterkonzern)</h3>
+                    <button class="btn btn-primary btn-sm" onclick="showExporterForm()">&#10010; Neues Mapping</button>
+                </div>
+                <div class="card-body">
+                    <div id="exporter-form-container" style="display:none;margin-bottom:1.5rem;padding:1rem;background:rgba(26,18,16,0.02);border-radius:8px;border:1px solid rgba(26,18,16,0.08);">
+                        <div class="form-row-3">
+                            <div class="form-group">
+                                <label>Tochter/Marke *</label>
+                                <input type="text" id="exp-subsidiary" placeholder="z.B. NKG Stockler">
+                            </div>
+                            <div class="form-group">
+                                <label>Mutter-Importeur *</label>
+                                <input type="text" id="exp-parent" placeholder="z.B. NKG">
+                            </div>
+                            <div class="form-group">
+                                <label>Alias-Marken</label>
+                                <input type="text" id="exp-aliases" placeholder="Komma-getrennt">
+                            </div>
+                        </div>
+                        <div class="form-row-3">
+                            <div class="form-group">
+                                <label>Land</label>
+                                <input type="text" id="exp-country" placeholder="z.B. Germany">
+                            </div>
+                            <div class="form-group">
+                                <label>Notizen</label>
+                                <input type="text" id="exp-notes" placeholder="Optional">
+                            </div>
+                            <div class="form-group" style="display:flex;align-items:flex-end;gap:0.5rem;">
+                                <button class="btn btn-success" onclick="saveExporterMapping()">Speichern</button>
+                                <button class="btn btn-secondary" onclick="hideExporterForm()">Abbrechen</button>
+                            </div>
+                        </div>
+                        <input type="hidden" id="exp-edit-id" value="">
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr>
+                                <th>Tochter/Marke</th><th>Mutter-Importeur</th>
+                                <th>Alias-Marken</th><th>Land</th><th>Notizen</th><th></th>
+                            </tr></thead>
+                            <tbody id="exporter-mappings-table"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ Trade-Daten (Exporter/Trader-Enrichment) ══ -->
+        <!-- AENDERUNG 10.06.2026: Neuer Tab — Handelsdaten je Exporter-Gruppe -->

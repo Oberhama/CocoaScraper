@@ -1,0 +1,20 @@
+        <div class="page" id="page-data-explorer">
+            <div class="filter-tabs" id="explorer-tabs">
+                <button class="filter-tab active" data-tab="roaster-clean" onclick="switchExplorerTab(this)">Roaster (Clean)</button>
+                <button class="filter-tab" data-tab="roaster-raw" onclick="switchExplorerTab(this)">Roaster (Raw)</button>
+                <button class="filter-tab" data-tab="importer-clean" onclick="switchExplorerTab(this)">Importer (Clean)</button>
+                <button class="filter-tab" data-tab="importer-raw" onclick="switchExplorerTab(this)">Importer (Raw)</button>
+            </div>
+            <div class="card">
+                <div class="card-header">
+                    <h3 id="explorer-title">Roaster Lots (Clean)</h3>
+                    <span class="badge badge-success" id="explorer-count">0</span>
+                </div>
+                <div class="card-body">
+                    <div class="table-wrap" id="explorer-table-wrap"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ Matching (F-10/F-11) — Multi-Signal Fingerprinting ══ -->
+        <!-- AENDERUNG 10.03.2026: Altes 2-Signal-Matching durch 7-Signal-Fingerprinting ersetzt -->

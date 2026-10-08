@@ -1,0 +1,67 @@
+        <div class="page" id="page-pipeline">
+            <div class="pipeline" id="pipeline-steps">
+                <div class="pipeline-step" data-step="crawl-roasters">
+                    <div class="step-num">1</div>
+                    <span class="step-label">Roaster Crawlen</span>
+                </div>
+                <div class="pipeline-step" data-step="crawl-importers">
+                    <div class="step-num">2</div>
+                    <span class="step-label">Importer Crawlen</span>
+                </div>
+                <div class="pipeline-step" data-step="parse">
+                    <div class="step-num">3</div>
+                    <span class="step-label">Reports Parsen</span>
+                </div>
+                <div class="pipeline-step" data-step="parse-spotlist">
+                    <div class="step-num">4</div>
+                    <span class="step-label">Spot-Lists Parsen</span>
+                </div>
+                <div class="pipeline-step" data-step="extract-roasters">
+                    <div class="step-num">5</div>
+                    <span class="step-label">Roaster Extrahieren</span>
+                </div>
+                <div class="pipeline-step" data-step="extract-importers">
+                    <div class="step-num">6</div>
+                    <span class="step-label">Importer Extrahieren</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>Pipeline-Steuerung</h3>
+                </div>
+                <div class="card-body">
+                    <p style="margin-bottom:1rem;color:var(--light-roast);font-size:0.88rem;">
+                        Klicken Sie auf einen Pipeline-Schritt oben oder nutzen Sie die Buttons unten.
+                        Die Schritte koennen auch einzeln ausgefuehrt werden.
+                    </p>
+                    <div class="btn-group">
+                        <button class="btn btn-primary" onclick="runLlmCrawl()" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);border-color:#6366f1;">1. Roaster Crawlen LLM &#129302;</button>
+                        <button class="btn btn-primary" onclick="runImporterLlmCrawl()" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);border-color:#6366f1;">2. Importer Crawlen LLM &#129302;</button>
+                        <button class="btn btn-primary" onclick="runPipeline('parse')">3. Reports Parsen (F-03/04)</button>
+                        <button class="btn btn-primary" onclick="runPipeline('parse-spotlist')">4. Spot-Lists Parsen (F-08)</button>
+                        <button class="btn btn-success" onclick="runPipeline('extract-roasters')"
+                                title="Uebernimmt aus roaster_lot_raw nur Lots mit Herkunft, Preis und Jahr nach roaster_lot_clean. Unvollstaendige bleiben im raw-Archiv und lassen sich per Gap-Fill nachtragen.">5. Roaster Extrahieren (F-05)</button>
+                        <button class="btn btn-success" onclick="runPipeline('extract-importers')">6. Importer Extrahieren (F-09)</button>
+                    </div>
+                    <div style="margin-top:1rem;">
+                        <button class="btn btn-warning" onclick="runRescrape('all')" title="Setzt alle Domains zurueck und loescht vorhandene Lots fuer erneutes Crawlen">&#8635; Nachscrapen (Reset + Neu-Crawl)</button>
+                    </div>
+                    <div style="margin-top:1.5rem;border-top:1px solid rgba(26,18,16,0.06);padding-top:1rem;display:flex;align-items:center;gap:1rem;">
+                        <button class="btn btn-secondary" onclick="runFullPipeline()">&#9654; Gesamte Pipeline ausfuehren (Schritt 1-6)</button>
+                        <label style="display:flex;align-items:center;gap:0.4rem;font-size:0.85rem;cursor:pointer;" title="Vor Pipeline-Start alle Domains zuruecksetzen und Lots loeschen">
+                            <input type="checkbox" id="rescrape-check"> Vorher Nachscrapen
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><h3>Pipeline-Log</h3></div>
+                <div class="card-body">
+                    <div id="pipeline-log" style="font-family:'JetBrains Mono',monospace;font-size:0.8rem;max-height:300px;overflow-y:auto;color:var(--medium-roast);"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ Normalization (F-12/F-13) ══ -->

@@ -1,0 +1,45 @@
+# Environment & Secrets
+.env
+.env.*
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.ruff_cache/
+.pytest_cache/
+.cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Database
+*.db
+
+# Exports
+data/exports/*.csv
+data/exports/*.sqlite
+exports/
+
+# Lokale Ad-hoc-Debugskripte (nicht versioniert)
+scripts/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temp/debug files
+server_log.txt
+*.log
+
+# Data directory (DB files)
+data/
+
+# Claude
+.claude/

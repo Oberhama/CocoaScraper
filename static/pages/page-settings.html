@@ -1,0 +1,232 @@
+        <div class="page" id="page-settings">
+            <div class="card">
+                <div class="card-header"><h3>LLM-Modell Konfiguration</h3></div>
+                <div class="card-body">
+                    <p style="margin-bottom:1rem;color:var(--light-roast);font-size:0.88rem;">
+                        Waehle das OpenRouter-Modell fuer die LLM-basierte Lot-Extraktion.
+                        Modelle mit <span class="badge badge-success" style="font-size:0.7rem;">Free</span> kosten kein Guthaben.
+                    </p>
+                    <div class="form-group">
+                        <label>Extraktions-Modell</label>
+                        <select id="settings-model-select" style="width:100%;padding:0.6rem;border:1px solid rgba(26,18,16,0.12);border-radius:6px;font-size:0.9rem;background:#fff;">
+                            <option value="">Lade Modelle...</option>
+                        </select>
+                    </div>
+                    <div style="display:flex;gap:0.5rem;margin-top:1rem;flex-wrap:wrap;">
+                        <button class="btn btn-primary" onclick="saveModelSetting()">Modell speichern</button>
+                        <button class="btn btn-secondary" onclick="testModelConnection()">&#9889; Verbindung testen</button>
+                        <!-- AENDERUNG [26.08.2026]: Katalog gegen OpenRouter abgleichen -->
+                        <button class="btn btn-secondary" onclick="checkModelCatalog()"
+                                title="Vergleicht die Modellauswahl live gegen OpenRouter und meldet zurueckgezogene Modelle.">&#128269; Modelle pruefen</button>
+                    </div>
+                    <div id="settings-model-result" style="margin-top:1rem;"></div>
+                </div>
+            </div>
+
+            <!-- AENDERUNG 05.05.2026: Separates Validierungs-Modell -->
+            <div class="card">
+                <div class="card-header"><h3>Validierungs-Modell (Plausibilisierungs-Pass)</h3></div>
+                <div class="card-body">
+                    <p style="margin-bottom:1rem;color:var(--light-roast);font-size:0.88rem;">
+                        Modell fuer den LLM-Plausibilisierungs-Pass (Normalisierung). Leer lassen um dasselbe Modell wie fuer die Extraktion zu nutzen.
+                    </p>
+                    <div class="form-group">
+                        <label>Validierungs-Modell</label>
+                        <select id="settings-validation-model-select" style="width:100%;padding:0.6rem;border:1px solid rgba(26,18,16,0.12);border-radius:6px;font-size:0.9rem;background:#fff;">
+                            <option value="">Lade Modelle...</option>
+                        </select>
+                    </div>
+                    <div style="margin-top:1rem;">
+                        <button class="btn btn-primary" onclick="saveValidationModel()">Validierungs-Modell speichern</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AENDERUNG 05.05.2026: Gap-Fill-Modell konfigurierbar -->
+            <div class="card">
+                <div class="card-header"><h3>Gap-Fill-Modell (Lueckenschluss)</h3></div>
+                <div class="card-body">
+                    <p style="margin-bottom:1rem;color:var(--light-roast);font-size:0.88rem;">
+                        Modell fuer den Datenlücken-Pass. Empfohlen: ein starkes Modell (z.B. Claude Sonnet 4.5 oder GPT-4o) — hier werden nur wirklich leere Felder nachgeschaerft, daher lohnt ein besseres Modell.
+                    </p>
+                    <div class="form-group">
+                        <label>Gap-Fill-Modell</label>
+                        <select id="settings-gapfill-model-select" style="width:100%;padding:0.6rem;border:1px solid rgba(26,18,16,0.12);border-radius:6px;font-size:0.9rem;background:#fff;">
+                            <option value="">Lade Modelle...</option>
+                        </select>
+                    </div>
+                    <div style="margin-top:1rem;">
+                        <button class="btn btn-primary" onclick="saveGapFillModel()">Gap-Fill-Modell speichern</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AENDERUNG 05.05.2026: Vision-Modell konfigurierbar -->
+            <div class="card">
+                <div class="card-header"><h3>Vision-Modell (PDF/Bild-Extraktion)</h3></div>
+                <div class="card-body">
+                    <p style="margin-bottom:1rem;color:var(--light-roast);font-size:0.88rem;">
+                        Modell fuer die Vision-Extraktion (PNG-Tabellen, gescannte PDFs). Benoetigt ein multimodales Modell.
+                    </p>
+                    <div class="form-group">
+                        <label>Vision-Modell</label>
+                        <select id="settings-vision-model-select" style="width:100%;padding:0.6rem;border:1px solid rgba(26,18,16,0.12);border-radius:6px;font-size:0.9rem;background:#fff;">
+                            <option value="">Lade Modelle...</option>
+                        </select>
+                    </div>
+                    <div style="margin-top:1rem;">
+                        <button class="btn btn-primary" onclick="saveVisionModel()">Vision-Modell speichern</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AENDERUNG 05.05.2026: PDF-Extraktion Stages-Status -->
+            <div class="card">
+                <div class="card-header"><h3>PDF-Extraktion</h3></div>
+                <div class="card-body">
+                    <p style="margin-bottom:1rem;color:var(--light-roast);font-size:0.88rem;">
+                        Zeigt welche Extraktion-Stages aktiv sind. Stage 1 ist immer aktiv (kein Vision-Modell noetig).
+                        LlamaParse benoetigt einen <code>LLAMA_CLOUD_API_KEY</code> in der <code>.env</code>-Datei.
+                    </p>
+                    <div id="pdf-stages-status" style="display:flex;flex-direction:column;gap:0.5rem;">
+                        <span style="color:var(--light-roast);font-size:0.88rem;">Lade...</span>
+                    </div>
+                    <button class="btn btn-secondary btn-sm" style="margin-top:0.75rem;" onclick="loadPdfStages()">Aktualisieren</button>
+                </div>
+            </div>
+
+            <!-- AENDERUNG 05.05.2026: Fallback-Modelle konfigurierbar -->
+            <div class="card">
+                <div class="card-header"><h3>Fallback-Modelle (bei Fehler/429)</h3></div>
+                <div class="card-body">
+                    <p style="margin-bottom:1rem;color:var(--light-roast);font-size:0.88rem;">
+                        Modelle die bei 429/5xx-Fehlern der Reihe nach versucht werden. Leer lassen um alle freien Modelle automatisch als Fallback zu nutzen.
+                    </p>
+                    <div id="settings-fallback-list" style="max-height:260px;overflow-y:auto;border:1px solid rgba(26,18,16,0.1);border-radius:6px;padding:0.5rem;background:#faf9f8;margin-bottom:0.75rem;">
+                        <p style="color:var(--light-roast);font-size:0.85rem;">Lade...</p>
+                    </div>
+                    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                        <button class="btn btn-primary" onclick="saveFallbackModels()">Fallback-Liste speichern</button>
+                        <button class="btn btn-secondary" onclick="clearFallbackModels()">Auswahl zuruecksetzen</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AENDERUNG 05.05.2026: Persistente eigene Modelle -->
+            <div class="card">
+                <div class="card-header"><h3>Eigene Modelle</h3></div>
+                <div class="card-body">
+                    <p style="margin-bottom:1rem;color:var(--light-roast);font-size:0.88rem;">
+                        Hier verwaltete Modelle erscheinen in allen drei Dropdowns und bleiben nach Server-Neustart erhalten.
+                        Alle verfuegbaren Modelle: <a href="https://openrouter.ai/models" target="_blank" rel="noopener">openrouter.ai/models</a>
+                    </p>
+                    <div class="table-wrap" style="margin-bottom:1rem;">
+                        <table>
+                            <thead><tr><th>Name</th><th>ID</th><th>Kontext</th><th>Typ</th><th></th></tr></thead>
+                            <tbody id="settings-custom-models-table"></tbody>
+                        </table>
+                    </div>
+                    <p style="font-weight:600;margin-bottom:0.5rem;font-size:0.9rem;">Modell hinzufuegen</p>
+                    <div class="form-row-3">
+                        <div class="form-group">
+                            <label>Model-ID *</label>
+                            <input type="text" id="custom-model-id" placeholder="z.B. anthropic/claude-opus-4-7">
+                        </div>
+                        <div class="form-group">
+                            <label>Anzeigename *</label>
+                            <input type="text" id="custom-model-name" placeholder="z.B. Claude Opus 4.7">
+                        </div>
+                        <div class="form-group">
+                            <label>Kontext (Tokens)</label>
+                            <input type="number" id="custom-model-ctx" value="131072" min="1024" step="1024">
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:1rem;margin-top:0.5rem;flex-wrap:wrap;">
+                        <label style="display:flex;align-items:center;gap:0.4rem;font-size:0.88rem;cursor:pointer;">
+                            <input type="checkbox" id="custom-model-free"> Kostenloses Modell (Free)
+                        </label>
+                        <button class="btn btn-primary" onclick="addCustomModel()">Modell hinzufuegen</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><h3>API-Schluessel Status</h3></div>
+                <div class="card-body">
+                    <div id="settings-api-status" style="font-size:0.88rem;">
+                        <p style="color:var(--light-roast);">Lade API-Status...</p>
+                    </div>
+                    <div class="form-help" style="margin-top:0.75rem;">
+                        API-Schluessel werden ueber die <code>.env</code>-Datei konfiguriert. Aenderungen erfordern einen Server-Neustart.
+                    </div>
+                </div>
+            </div>
+
+            <!-- AENDERUNG 10.03.2026: Matching-Gewichte konfigurierbar -->
+            <div class="card">
+                <div class="card-header"><h3>Matching-Gewichte</h3></div>
+                <div class="card-body">
+                    <p style="margin-bottom:1rem;color:var(--light-roast);font-size:0.88rem;">
+                        Gewichtung der 7 Matching-Signale (Summe = 1.0).
+                    </p>
+                    <div class="form-row-3" id="weight-inputs">
+                        <div class="form-group">
+                            <label>Name</label>
+                            <input type="number" id="w-name" step="0.05" min="0" max="1" value="0.25" oninput="updateWeightSum()">
+                        </div>
+                        <div class="form-group">
+                            <label>Region</label>
+                            <input type="number" id="w-region" step="0.05" min="0" max="1" value="0.15" oninput="updateWeightSum()">
+                        </div>
+                        <div class="form-group">
+                            <label>ICO</label>
+                            <input type="number" id="w-ico" step="0.05" min="0" max="1" value="0.25" oninput="updateWeightSum()">
+                        </div>
+                    </div>
+                    <div class="form-row-3">
+                        <div class="form-group">
+                            <label>Exporter</label>
+                            <input type="number" id="w-exporter" step="0.05" min="0" max="1" value="0.15" oninput="updateWeightSum()">
+                        </div>
+                        <div class="form-group">
+                            <label>Projekt</label>
+                            <input type="number" id="w-project" step="0.05" min="0" max="1" value="0.10" oninput="updateWeightSum()">
+                        </div>
+                        <div class="form-group">
+                            <label>Lot#</label>
+                            <input type="number" id="w-lot_number" step="0.05" min="0" max="1" value="0.05" oninput="updateWeightSum()">
+                        </div>
+                    </div>
+                    <div class="form-row-3">
+                        <div class="form-group">
+                            <label>Zertifizierung</label>
+                            <input type="number" id="w-cert" step="0.05" min="0" max="1" value="0.05" oninput="updateWeightSum()">
+                        </div>
+                        <div class="form-group">
+                            <label>Schwellenwert (0-100)</label>
+                            <input type="number" id="w-threshold" step="1" min="0" max="100" value="55">
+                        </div>
+                        <div class="form-group" style="display:flex;align-items:flex-end;gap:0.5rem;">
+                            <button class="btn btn-primary" onclick="saveMatchWeights()">Speichern</button>
+                            <button class="btn btn-secondary" onclick="resetMatchWeights()">Standard</button>
+                        </div>
+                    </div>
+                    <div id="weight-sum-info" style="margin-top:0.5rem;font-size:0.82rem;color:var(--light-roast);"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><h3>Modell-Uebersicht</h3></div>
+                <div class="card-body">
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>Modell</th><th>ID</th><th>Kontext</th><th>Typ</th><th></th></tr></thead>
+                            <tbody id="settings-models-table"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- /content -->
+</div><!-- /main -->

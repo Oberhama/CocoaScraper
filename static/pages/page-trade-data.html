@@ -1,0 +1,92 @@
+        <div class="page" id="page-trade-data">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Datenquellen abrufen</h3>
+                    <span id="trade-job-status" style="font-size:0.85rem;color:var(--light-roast);"></span>
+                </div>
+                <div class="card-body">
+                    <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-end;">
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label>Quellen</label>
+                            <div style="display:flex;gap:0.8rem;flex-wrap:wrap;padding-top:0.3rem;">
+                                <label style="font-weight:normal;"><input type="checkbox" id="trade-src-comtrade" checked> Comtrade (UN)</label>
+                                <label style="font-weight:normal;"><input type="checkbox" id="trade-src-ico" checked> ICO-Preise</label>
+                                <label style="font-weight:normal;"><input type="checkbox" id="trade-src-trase" checked> Trase</label>
+                                <label style="font-weight:normal;"><input type="checkbox" id="trade-src-cecafe" checked> CECAFE</label>
+                                <label style="font-weight:normal;"><input type="checkbox" id="trade-src-ucda" checked> UCDA (Uganda)</label>
+                            </div>
+                        </div>
+                        <div class="form-group" style="margin-bottom:0;max-width:120px;">
+                            <label>Jahre zurueck</label>
+                            <input type="number" id="trade-years-back" value="5" min="1" max="20">
+                        </div>
+                        <div class="btn-group" style="margin-bottom:0;">
+                            <button class="btn btn-primary" id="trade-fetch-btn" onclick="startTradeFetch()">&#8681; Strukturdaten abrufen</button>
+                            <button class="btn btn-secondary" id="trade-research-btn" onclick="startTradeResearch()">&#129302; LLM-Recherche (alle)</button>
+                            <button class="btn btn-secondary" id="trade-cancel-btn" onclick="cancelTradeJob()" style="display:none;">&#9632; Abbrechen</button>
+                        </div>
+                    </div>
+                    <div id="trade-job-progress" style="margin-top:0.8rem;font-size:0.85rem;color:var(--light-roast);"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>Coverage je Exporter-Gruppe</h3>
+                    <button class="btn btn-secondary btn-sm" onclick="loadTradeSummary()">&#8635; Aktualisieren</button>
+                </div>
+                <div class="card-body">
+                    <div class="table-wrap">
+                        <table id="trade-summary-tbl">
+                            <thead><tr>
+                                <th>Gruppe</th><th>T&ouml;chter</th><th>Flows</th>
+                                <th>Origins</th><th>Ziele</th><th>Volumen je Quelle</th>
+                                <th>Letzte Periode</th><th>Profil</th><th>Reports</th><th></th>
+                            </tr></thead>
+                            <tbody id="trade-summary-table"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" id="trade-drilldown" style="display:none;">
+                <div class="card-header">
+                    <h3 id="trade-drilldown-title">Details</h3>
+                    <button class="btn btn-secondary btn-sm" onclick="closeTradeDrilldown()">&#10005; Schliessen</button>
+                </div>
+                <div class="card-body">
+                    <div id="trade-profile-card" style="margin-bottom:1.2rem;"></div>
+                    <div id="trade-subsidiaries" style="margin-bottom:1.2rem;"></div>
+                    <h4 style="margin:0.5rem 0;">Handelsfluesse</h4>
+                    <div style="display:flex;gap:0.8rem;margin-bottom:0.6rem;flex-wrap:wrap;">
+                        <select id="trade-flow-source" onchange="loadTradeFlows(0)">
+                            <option value="">Alle Quellen</option>
+                            <option value="trase">Trase</option>
+                            <option value="cecafe">CECAFE</option>
+                            <option value="ucda">UCDA</option>
+                            <option value="llm">LLM</option>
+                        </select>
+                        <input type="text" id="trade-flow-origin" placeholder="Ursprungsland filtern"
+                               onkeydown="if(event.key==='Enter')loadTradeFlows(0)" style="max-width:200px;">
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr>
+                                <th>Periode</th><th>Quelle</th><th>Art</th><th>Ursprung</th><th>Region</th>
+                                <th>Ziel</th><th>Volumen (kg)</th><th>Wert (USD)</th><th>USD/kg</th>
+                            </tr></thead>
+                            <tbody id="trade-flows-table"></tbody>
+                        </table>
+                    </div>
+                    <div style="display:flex;gap:0.6rem;align-items:center;margin-top:0.6rem;">
+                        <button class="btn btn-secondary btn-sm" onclick="tradeFlowsPrev()">&#8592;</button>
+                        <span id="trade-flows-pageinfo" style="font-size:0.85rem;"></span>
+                        <button class="btn btn-secondary btn-sm" onclick="tradeFlowsNext()">&#8594;</button>
+                    </div>
+                    <h4 style="margin:1.2rem 0 0.5rem;">Berichte &amp; News</h4>
+                    <div id="trade-reports-list"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ ICO Detection (F-18) ══ -->

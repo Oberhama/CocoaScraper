@@ -1,0 +1,47 @@
+        <div class="page" id="page-matching">
+            <div class="card">
+                <div class="card-header"><h3>Multi-Signal Fingerprint Matching</h3></div>
+                <div class="card-body">
+                    <p style="margin-bottom:1rem;color:var(--light-roast);font-size:0.88rem;">
+                        7 Signale: Name, Region, ICO, Exporter, Projekt, Lot#, Zertifizierung.
+                        Gewichte konfigurierbar unter Einstellungen.
+                    </p>
+                    <button class="btn btn-primary" onclick="runMatching()">&#10697; Matching ausfuehren</button>
+                    <span id="matching-result-info" style="margin-left:1rem;font-size:0.85rem;color:var(--light-roast);"></span>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>Match-Ergebnisse</h3>
+                    <div class="filter-tabs" id="confidence-tabs">
+                        <button class="filter-tab active" data-confidence="" onclick="filterMatches(this)">Alle</button>
+                        <button class="filter-tab" data-confidence="high" onclick="filterMatches(this)">High</button>
+                        <button class="filter-tab" data-confidence="medium" onclick="filterMatches(this)">Medium</button>
+                        <button class="filter-tab" data-confidence="low" onclick="filterMatches(this)">Low</button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr>
+                                <th>Score</th><th>Konfidenz</th><th>Signale</th>
+                                <th>Roaster</th><th>Roaster Kaffee</th><th>Herkunft</th>
+                                <th>Importer</th><th>Importer Kaffee</th><th>Lot#</th>
+                            </tr></thead>
+                            <tbody id="matches-table"></tbody>
+                        </table>
+                        <div id="matches-pagination" style="display:none; margin-top:1rem; align-items:center; gap:1rem; justify-content:space-between;">
+                            <span id="matches-info" style="font-size:0.85rem; color:var(--light-roast);"></span>
+                            <div style="display:flex; gap:0.5rem;">
+                                <button class="btn btn-secondary" id="matches-prev" onclick="loadMatchesPage('prev')" disabled>Zurueck</button>
+                                <button class="btn btn-secondary" id="matches-next" onclick="loadMatchesPage('next')">Weiter</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ Exporter Mapping ══ -->
+        <!-- AENDERUNG 10.03.2026: Neuer Tab fuer Exporter-Mapping-Verwaltung -->

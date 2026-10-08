@@ -1,0 +1,365 @@
+/* ═══════════════════════════════════════════════════════════════════
+   CSCTS — Komponenten
+   Author: rahn · Datum: 25.08.2026 · Version: 1.0
+
+   AENDERUNG [25.08.2026]: Neue Datei — F-56 des Fix-Plans.
+   style.css lag bei 831 Zeilen. Der Schnitt trennt das Grundgeruest
+   (Layout, Sidebar, Karten, Knoepfe, Formulare, Tabellen) von den
+   fachspezifischen Komponenten, die jeweils nur in einem Tab vorkommen.
+   Wird nach style.css geladen, damit spaetere Regeln wie bisher gewinnen.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── Pipeline / Workflow ───────────────────────────────────────────── */
+
+.pipeline {
+    display: flex;
+    gap: 0;
+    margin: 1.5rem 0;
+    flex-wrap: wrap;
+}
+
+.pipeline-step {
+    flex: 1;
+    min-width: 140px;
+    padding: 1rem;
+    background: var(--milk);
+    text-align: center;
+    position: relative;
+    border: 1px solid rgba(26,18,16,0.06);
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.pipeline-step:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+.pipeline-step:last-child { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+
+.pipeline-step:hover { background: var(--latte); }
+
+.pipeline-step .step-num {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--medium-roast);
+    color: var(--crema);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+}
+
+.pipeline-step .step-label {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--medium-roast);
+    display: block;
+}
+
+.pipeline-step.done { background: rgba(90,126,94,0.08); }
+.pipeline-step.done .step-num { background: var(--sage); }
+
+.pipeline-step.active-step { background: rgba(212,135,44,0.1); border-color: var(--amber); }
+.pipeline-step.active-step .step-num { background: var(--amber); }
+
+/* ── Match Score Bar ───────────────────────────────────────────────── */
+
+.score-bar {
+    width: 80px;
+    height: 6px;
+    background: rgba(26,18,16,0.08);
+    border-radius: 99px;
+    overflow: hidden;
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 0.4rem;
+}
+
+.score-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.4s ease;
+}
+
+.score-bar-fill.high { background: var(--sage); }
+.score-bar-fill.medium { background: var(--amber); }
+.score-bar-fill.low { background: var(--berry); }
+
+/* ── Signal Badges (Fingerprint Matching) ─────────────────────────── */
+/* AENDERUNG 10.03.2026: Farbige Badges fuer Matching-Signale */
+
+.signal-badge {
+    display: inline-block;
+    padding: 0.1rem 0.45rem;
+    border-radius: 99px;
+    font-size: 0.62rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin: 0.1rem 0.15rem;
+    cursor: default;
+    white-space: nowrap;
+}
+
+.signal-ico { background: rgba(90, 126, 94, 0.18); color: var(--sage-dark); }
+.signal-exporter { background: rgba(91, 143, 168, 0.18); color: var(--sky); }
+.signal-project { background: rgba(139, 58, 100, 0.15); color: #8b3a64; }
+.signal-cert { background: rgba(212, 135, 44, 0.15); color: var(--amber); }
+.signal-name { background: rgba(26, 18, 16, 0.07); color: var(--medium-roast); }
+.signal-region { background: rgba(26, 18, 16, 0.07); color: var(--medium-roast); }
+.signal-lot_number { background: rgba(26, 18, 16, 0.07); color: var(--medium-roast); }
+
+/* ── ICO Number Highlight ──────────────────────────────────────────── */
+
+.ico-number {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    background: rgba(212,135,44,0.1);
+    padding: 0.15rem 0.5rem;
+    border-radius: var(--radius-sm);
+    color: var(--amber);
+    font-weight: 500;
+}
+
+.source-link { color: var(--sky); }
+
+/* ── Empty state ───────────────────────────────────────────────────── */
+
+.empty-state {
+    text-align: center;
+    padding: 3rem 2rem;
+    color: var(--light-roast);
+}
+
+.empty-state .empty-icon {
+    font-size: 2.5rem;
+    margin-bottom: 0.8rem;
+    opacity: 0.4;
+}
+
+.empty-state p { font-size: 0.9rem; }
+
+/* ── Loading spinner ───────────────────────────────────────────────── */
+
+.spinner {
+    width: 20px; height: 20px;
+    border: 2px solid rgba(212,135,44,0.2);
+    border-top-color: var(--amber);
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+    display: inline-block;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loading-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(250,247,243,0.7);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 1rem;
+    backdrop-filter: blur(4px);
+}
+
+.loading-overlay.show { display: flex; }
+
+.loading-overlay .spinner { width: 36px; height: 36px; border-width: 3px; }
+
+/* ── Confidence filter tabs ────────────────────────────────────────── */
+
+.filter-tabs {
+    display: flex;
+    gap: 0.4rem;
+    margin-bottom: 1rem;
+}
+
+.filter-tab {
+    padding: 0.4rem 0.9rem;
+    border-radius: 99px;
+    font-size: 0.78rem;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid rgba(26,18,16,0.1);
+    background: transparent;
+    color: var(--medium-roast);
+    transition: all 0.2s;
+}
+
+.filter-tab:hover { background: var(--milk); }
+.filter-tab.active { background: var(--amber); color: #fff; border-color: var(--amber); }
+
+/* ── Responsive ────────────────────────────────────────────────────── */
+
+@media (max-width: 900px) {
+    :root { --sidebar-w: 200px; }
+    .content { padding: 1rem; }
+    .stats-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+    .form-row, .form-row-3 { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+    .sidebar { transform: translateX(-100%); transition: transform 0.3s; }
+    .sidebar.open { transform: translateX(0); }
+    .main { margin-left: 0; }
+    .pipeline { flex-direction: column; }
+    .pipeline-step:first-child, .pipeline-step:last-child { border-radius: var(--radius-sm); }
+}
+
+/* ── Scrollbar ─────────────────────────────────────────────────────── */
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(26,18,16,0.15); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(26,18,16,0.25); }
+
+/* ── Search Discovery ──────────────────────────────────────────────── */
+
+.search-chips {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    margin-top: 0.5rem;
+}
+
+.search-chip {
+    font-size: 0.76rem !important;
+    padding: 0.3rem 0.7rem !important;
+    border-radius: 99px !important;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.search-chip:hover {
+    background: var(--latte) !important;
+    border-color: var(--amber) !important;
+    color: var(--amber) !important;
+}
+
+#roaster-search-results table td,
+#importer-search-results table td {
+    vertical-align: middle;
+}
+
+#roaster-search-results input[type="checkbox"],
+#importer-search-results input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+    accent-color: var(--amber);
+}
+
+#roaster-search-results input[type="checkbox"]:disabled,
+#importer-search-results input[type="checkbox"]:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+}
+
+/* ── Spaltenfilter Dropdown ─────────────────────────────────────── */
+/* AENDERUNG 10.03.2026: Filter-Dropdown fuer Tabellenspalten */
+
+.col-filter-icon {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 4px;
+    cursor: pointer;
+    opacity: 0.4;
+    color: var(--light-roast);
+    vertical-align: middle;
+    transition: opacity 0.15s, color 0.15s;
+}
+.col-filter-icon:hover { opacity: 1; }
+.col-filter-icon.active { opacity: 1; color: var(--amber); }
+
+.col-filter-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    background: transparent;
+}
+
+.col-filter-dropdown {
+    position: fixed;
+    z-index: 1000;
+    background: var(--white);
+    border: 1px solid var(--latte);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(26, 18, 16, 0.18);
+    min-width: 220px;
+    max-width: 320px;
+    padding: 0.5rem;
+    font-size: 0.85rem;
+}
+
+.col-filter-search {
+    width: 100%;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--latte);
+    border-radius: 6px;
+    font-size: 0.82rem;
+    margin-bottom: 0.4rem;
+    background: var(--foam);
+    color: var(--espresso);
+    box-sizing: border-box;
+}
+.col-filter-search:focus {
+    outline: none;
+    border-color: var(--amber);
+}
+
+.col-filter-options {
+    max-height: 250px;
+    overflow-y: auto;
+    border-top: 1px solid var(--latte);
+    border-bottom: 1px solid var(--latte);
+    margin: 0.3rem 0;
+}
+
+.col-filter-option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0.5rem;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: background 0.1s;
+}
+.col-filter-option:hover { background: var(--foam); }
+.col-filter-option input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    accent-color: var(--amber);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+.col-filter-option span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.col-filter-all {
+    border-bottom: 1px solid var(--latte);
+    padding-bottom: 0.4rem;
+    margin-bottom: 0.2rem;
+}
+
+.col-filter-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 0.4rem;
+}
+
+
+/* AENDERUNG [25.08.2026]: F-04 — Ziel ohne gueltiges http(s)-Schema wird als
+   Text statt als Link gerendert. Sichtbar unterschieden, damit erkennbar ist,
+   dass hier bewusst kein Link steht. */
+.unsafe-url {
+    color: var(--light-roast, #8a7a6d);
+    text-decoration: line-through;
+    cursor: not-allowed;
+    word-break: break-all;
+}

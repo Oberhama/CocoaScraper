@@ -1,0 +1,99 @@
+        <div class="page" id="page-normalization">
+            <div class="card">
+                <div class="card-header"><h3>F-12: Einheiten-Normalisierung (Saecke &#8594; kg)</h3></div>
+                <div class="card-body">
+                    <p style="margin-bottom:1rem;color:var(--light-roast);font-size:0.88rem;">
+                        Konvertiert alle Mengenangaben von Saecken (1 Sack = 60 kg) in Kilogramm.
+                    </p>
+                    <button class="btn btn-primary" onclick="normalizeUnits()">Einheiten normalisieren</button>
+                    <div id="normalize-units-result" style="margin-top:1rem;"></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header"><h3>F-13: Laendernamen-Normalisierung</h3></div>
+                <div class="card-body">
+                    <p style="margin-bottom:1rem;color:var(--light-roast);font-size:0.88rem;">
+                        Normalisiert Laendernamen auf kanonische englische Schreibweise (z.B. "Aethiopien" &#8594; "Ethiopia", "DE" &#8594; "Germany").
+                    </p>
+                    <button class="btn btn-primary" onclick="normalizeCountries()">Laender normalisieren</button>
+                    <div id="normalize-countries-result" style="margin-top:1rem;"></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header"><h3>F-14: Ursprungsvarietaet ableiten</h3></div>
+                <div class="card-body">
+                    <p style="margin-bottom:1rem;color:var(--light-roast);font-size:0.88rem;">
+                        Leitet aus der Kaffee-Varietaet die botanische Ursprungsart ab (Arabica, Robusta oder Liberica).
+                    </p>
+                    <button class="btn btn-primary" onclick="normalizeSpecies()">Ursprungsvarietaet ableiten</button>
+                    <div id="normalize-species-result" style="margin-top:1rem;"></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header" style="display:flex;align-items:center;gap:1rem;">
+                    <h3 style="margin:0;">LLM-Plausibilisierung</h3>
+                    <span id="validation-flag-count" class="badge badge-warning" style="display:none;"></span>
+                </div>
+                <div class="card-body">
+                    <p style="margin-bottom:1rem;color:var(--light-roast);font-size:0.88rem;">
+                        Prueft geflaggte Felder (fehlerhafte Sorte, ungueltiges Herkunftsland, unplausible Werte) anhand der Originalquelle mit einem LLM und korrigiert die Eintraege automatisch.
+                    </p>
+                    <div id="validation-flags-summary" style="margin-bottom:1rem;"></div>
+                    <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+                        <button class="btn btn-secondary btn-sm" onclick="loadValidationSummary()">Status aktualisieren</button>
+                        <button id="btn-auto-fix" class="btn btn-secondary" onclick="startAutoFix()">Auto-Fix starten</button>
+                        <button id="btn-llm-correct" class="btn btn-primary" onclick="startLlmCorrection()">LLM-Korrektur starten</button>
+                    </div>
+                    <div id="auto-fix-result" style="margin-top:0.5rem;"></div>
+                    <div id="llm-correction-progress" style="display:none;margin-top:1.25rem;">
+                        <div class="progress-track" style="margin-bottom:0.5rem;">
+                            <div id="llm-correction-bar" class="progress-bar" style="width:0%;"></div>
+                        </div>
+                        <div id="llm-correction-status" class="run-meta"></div>
+                    </div>
+                    <div id="llm-correction-result" style="margin-top:1rem;"></div>
+                </div>
+            </div>
+
+            <!-- AENDERUNG 05.05.2026: Gap-Fill -->
+            <div class="card">
+                <div class="card-header" style="display:flex;align-items:center;gap:1rem;">
+                    <h3 style="margin:0;">Daten-Lueckenschluss (Gap-Fill)</h3>
+                    <span id="gapfill-candidate-count" class="badge badge-warning" style="display:none;"></span>
+                </div>
+                <div class="card-body">
+                    <p style="margin-bottom:1rem;color:var(--light-roast);font-size:0.88rem;">
+                        Crawlt <code>source_url</code> erneut mit dem konfigurierten Gap-Fill-Modell und fuellt
+                        ausschliesslich leere Felder (vorhandene Werte werden nie ueberschrieben).
+                        <!-- AENDERUNG [26.08.2026]: Arbeitet jetzt auf roaster_lot_raw. -->
+                        Arbeitet auf <code>roaster_lot_raw</code>. Lots, denen danach Herkunft,
+                        Preis und Jahr vorliegen, uebernimmt der naechste Extraktionslauf
+                        automatisch nach <code>roaster_lot_clean</code>.
+                    </p>
+                    <div style="display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;margin-bottom:1rem;">
+                        <label style="font-size:0.88rem;">Mind. leere Pflichtfelder:
+                            <input type="number" id="gapfill-min-missing" value="3" min="1" max="7"
+                                   style="width:60px;margin-left:0.4rem;padding:0.3rem;border:1px solid rgba(26,18,16,0.2);border-radius:4px;">
+                        </label>
+                        <button class="btn btn-secondary btn-sm" onclick="loadGapFillPreview()">Vorschau aktualisieren</button>
+                    </div>
+                    <div id="gapfill-preview" style="margin-bottom:1rem;"></div>
+                    <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+                        <button id="btn-gapfill-start" class="btn btn-primary" onclick="startGapFill()">Gap-Fill starten</button>
+                        <button id="btn-gapfill-cancel" class="btn btn-secondary" onclick="cancelGapFill()" style="display:none;">Abbrechen</button>
+                    </div>
+                    <div id="gapfill-progress" style="display:none;margin-top:1.25rem;">
+                        <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.6rem;">
+                            <span id="gapfill-run-status"></span>
+                        </div>
+                        <div class="progress-track" style="margin-bottom:0.5rem;">
+                            <div id="gapfill-bar" class="progress-bar" style="width:0%;"></div>
+                        </div>
+                        <div id="gapfill-status" class="run-meta"></div>
+                    </div>
+                    <div id="gapfill-result" style="margin-top:1rem;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ Data Explorer ══ -->

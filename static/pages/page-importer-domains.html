@@ -1,0 +1,57 @@
+        <div class="page" id="page-importer-domains">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Domain Discovery (Brave + Exa Search)</h3>
+                </div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label>Suchbegriff (optional)</label>
+                        <input type="text" id="importer-search-query" placeholder="z.B. green coffee importer spot list">
+                        <div class="form-help">Leer lassen fuer voreingestellte Suchbegriffe (DE/EN)</div>
+                    </div>
+                    <div class="search-chips">
+                        <button class="btn btn-secondary btn-sm search-chip" onclick="searchDomainsWithQuery('importer', 'green coffee importer spot list current offer')">Spot List (EN)</button>
+                        <button class="btn btn-secondary btn-sm search-chip" onclick="searchDomainsWithQuery('importer', 'Rohkaffee Importeur Preisliste aktuell')">Preisliste (DE)</button>
+                        <button class="btn btn-secondary btn-sm search-chip" onclick="searchDomainsWithQuery('importer', 'specialty green coffee importers Europe')">Green Coffee EU</button>
+                        <button class="btn btn-secondary btn-sm search-chip" onclick="searchDomainsWithQuery('importer', 'green coffee trader current offering')">Current Offering</button>
+                    </div>
+                    <div style="margin-top:1rem;display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+                        <button class="btn btn-primary" onclick="searchDomains('importer', 'brave')">&#128269; Brave Search</button>
+                        <button class="btn btn-primary" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);" onclick="searchDomains('importer', 'exa')">&#10024; Exa Semantic Search</button>
+                        <button class="btn btn-success" id="importer-adopt-btn" style="display:none;" onclick="adoptDomains('importer')">Ausgewaehlte uebernehmen</button>
+                    </div>
+                    <div id="importer-search-results" style="margin-top:1rem;"></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header">
+                    <h3>F-06: Importer Domain Input</h3>
+                </div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label>Domains (eine pro Zeile)</label>
+                        <textarea id="importer-domain-input" placeholder="hamburg-coffee-imports.com&#10;amsterdamgreenbeans.nl&#10;bremenkaffee.de"></textarea>
+                    </div>
+                    <button class="btn btn-primary" onclick="addDomains('importer')">&#10010; Domains speichern</button>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header">
+                    <h3>Gespeicherte Importer Domains</h3>
+                    <span class="badge badge-success" id="importer-domain-count">0</span>
+                </div>
+                <div class="card-body">
+                    <!-- AENDERUNG 09.03.2026: Review-Button fuer Importer Domains -->
+                    <div style="margin-bottom:0.75rem;display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+                        <button class="btn btn-primary" onclick="startReview()">&#128270; Domain Review (LLM)</button>
+                        <span id="importer-review-status-text" style="font-size:0.82rem;color:var(--light-roast);"></span>
+                    </div>
+                    <div class="table-wrap">
+                        <table><thead><tr><th>ID</th><th>Domain</th><th>Review</th><th>Crawl</th><th>Erstellt</th><th></th></tr></thead>
+                        <tbody id="importer-domains-table"></tbody></table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ Pipeline (F-02 to F-09) ══ -->

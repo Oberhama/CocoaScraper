@@ -1,0 +1,38 @@
+# CSCTS — Werkzeug-Konfiguration
+# AENDERUNG [25.08.2026]: Neue Datei (Welle 0, W0.2 des Fix-Plans).
+# Grund: Ein nacktes "pytest" sammelte bisher auch Fremdverzeichnisse ein und
+# brach dort mit einem SyntaxError ab -> null Tests. testpaths bindet den Lauf
+# fest an tests/. cache_dir zeigt bewusst nicht auf .pytest_cache: dieses
+# Verzeichnis ist im Arbeitsverzeichnis ACL-gesperrt und erzeugte bei jedem
+# Lauf Schreibwarnungen.
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# AENDERUNG [26.08.2026]: Zeitlimit je Test.
+# Am 26.08.2026 blieb die Suite reproduzierbar bei 52 % stehen — ohne
+# Fehlermeldung, ohne Hinweis, welcher Test haengt. Jede Datei lief einzeln
+# durch; erst pytest-timeout nannte die Stelle. Ursache war ein echter
+# Hintergrund-Thread, den ein Test hinterlassen hatte und der spaeter die
+# Job-Sperre im Reset blockierte.
+# Ein haengender Lauf ist schlimmer als ein fehlschlagender: er sagt nichts.
+# 60 s je Test sind grosszuegig — der gesamte Lauf braucht rund 95 s
+# (Stand 30.08.2026, 1309 Tests; die frueher genannten 20 s stammten aus
+# einer kleineren Suite).
+addopts = "-q --timeout=60 --timeout-method=thread"
+cache_dir = ".cache/pytest"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+# Bewusst eng gehalten: F (echte Fehler), B (Bugbears), PLE (Pylint-Errors).
+# E501/ARG sind ohne Formatter reine Kosmetik (115 Treffer) und wuerden die
+# echten Befunde uebertoenen; sie werden ueber F-52/F-56 des Fix-Plans
+# separat abgearbeitet, nicht als Gate.
+select = ["F", "B", "PLE"]
+
+[tool.ruff.lint.per-file-ignores]
+# app.py muss UTF-8-, NO_COLOR- und Logging-Initialisierung VOR den
+# crawl4ai-Importen ausfuehren (siehe Kommentarblock app.py:11-55).
+# Die E402-Meldungen dort sind beabsichtigt, kein Fix noetig.
+"app.py" = ["E402"]

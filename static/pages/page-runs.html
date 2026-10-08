@@ -1,0 +1,28 @@
+        <div class="page" id="page-runs">
+            <div class="card" id="runs-active-card" style="display:none;">
+                <div class="card-header">
+                    <h3>Aktiver Crawl</h3>
+                    <span class="badge badge-running" id="runs-active-status">Laeuft</span>
+                </div>
+                <div class="card-body" id="runs-active-body"></div>
+            </div>
+            <!-- AENDERUNG 10.06.2026: Live-Karte fuer laufende Trade-Jobs -->
+            <div class="card" id="runs-trade-card" style="display:none;">
+                <div class="card-header">
+                    <h3 id="runs-trade-title">Aktiver Trade-Job</h3>
+                    <span class="badge badge-running" id="runs-trade-status">Laeuft</span>
+                </div>
+                <div class="card-body" id="runs-trade-body"></div>
+            </div>
+            <div class="card">
+                <div class="card-header">
+                    <h3>Crawl-Verlauf</h3>
+                    <button class="btn btn-secondary btn-sm" onclick="loadRunsPage()">&#8635;</button>
+                </div>
+                <div class="card-body" id="runs-history-container">
+                    <div class="runs-empty">Noch keine Crawls ausgefuehrt.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ Error Log (F-16/F-17) ══ -->
