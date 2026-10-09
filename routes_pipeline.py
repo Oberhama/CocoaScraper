@@ -50,12 +50,12 @@ def beende_laufende_jobs() -> dict[str, int]:
 @router.post("/api/pipeline/rescrape")
 def rescrape_reset(scope: str = "all"):
     """Setzt Domains auf crawled=0 und loescht Lots fuer erneutes Crawlen."""
-    valid_scopes = ("all", "roaster", "importer")
+    valid_scopes = ("all", "producer")
     if scope not in valid_scopes:
         return JSONResponse(
             status_code=400,
             content={
-                "error": "Ungueltiger scope. Erlaubte Werte: all, roaster, importer.",
+                "error": "Ungueltiger scope. Erlaubte Werte: all, producer.",
                 "scope": scope,
                 "allowed_scopes": list(valid_scopes),
             },
@@ -74,7 +74,7 @@ def rescrape_reset(scope: str = "all"):
                 n_match = conn.execute("SELECT COUNT(*) FROM lot_match").fetchone()[0]
                 conn.execute("DELETE FROM lot_match")
                 stats["lot_match"] = {"deleted": n_match}
-            elif scope == "roaster":
+            elif scope == "producer":
                 n_match = conn.execute(
                     "SELECT COUNT(*) FROM lot_match"
                     " WHERE roaster_lot_id IN (SELECT id FROM roaster_lot_clean)"
@@ -84,22 +84,13 @@ def rescrape_reset(scope: str = "all"):
                     " WHERE roaster_lot_id IN (SELECT id FROM roaster_lot_clean)"
                 )
                 stats["lot_match"] = {"deleted": n_match}
-            elif scope == "importer":
-                n_match = conn.execute(
-                    "SELECT COUNT(*) FROM lot_match"
-                    " WHERE importer_lot_id IN (SELECT id FROM importer_lot_clean)"
-                ).fetchone()[0]
-                conn.execute(
-                    "DELETE FROM lot_match"
-                    " WHERE importer_lot_id IN (SELECT id FROM importer_lot_clean)"
-                )
-                stats["lot_match"] = {"deleted": n_match}
-
-            if scope in ("roaster", "all"):
+            if scope in ("producer", "all"):
                 n_dom = conn.execute(
-                    "SELECT COUNT(*) FROM roaster_domains WHERE crawled=1"
+                    "SELECT COUNT(*) FROM chocolate_producer_domains WHERE crawled=1"
                 ).fetchone()[0]
-                conn.execute("UPDATE roaster_domains SET crawled=0")
+                conn.execute(
+                    "UPDATE chocolate_producer_domains SET crawled=0"
+                )
                 n_clean = conn.execute(
                     "SELECT COUNT(*) FROM roaster_lot_clean"
                 ).fetchone()[0]
@@ -108,25 +99,7 @@ def rescrape_reset(scope: str = "all"):
                     "SELECT COUNT(*) FROM roaster_lot_raw"
                 ).fetchone()[0]
                 conn.execute("DELETE FROM roaster_lot_raw")
-                stats["roaster"] = {
-                    "domains_reset": n_dom,
-                    "raw_deleted": n_raw,
-                    "clean_deleted": n_clean,
-                }
-            if scope in ("importer", "all"):
-                n_dom = conn.execute(
-                    "SELECT COUNT(*) FROM importer_domains WHERE crawled=1"
-                ).fetchone()[0]
-                conn.execute("UPDATE importer_domains SET crawled=0")
-                n_clean = conn.execute(
-                    "SELECT COUNT(*) FROM importer_lot_clean"
-                ).fetchone()[0]
-                conn.execute("DELETE FROM importer_lot_clean")
-                n_raw = conn.execute(
-                    "SELECT COUNT(*) FROM importer_lot_raw"
-                ).fetchone()[0]
-                conn.execute("DELETE FROM importer_lot_raw")
-                stats["importer"] = {
+                stats["producer"] = {
                     "domains_reset": n_dom,
                     "raw_deleted": n_raw,
                     "clean_deleted": n_clean,

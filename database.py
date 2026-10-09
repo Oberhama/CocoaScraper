@@ -174,7 +174,7 @@ def save_job_state(
 # Domain (manuell, Altbestand ohne Treffer) bleiben erhalten.
 NICHT_ABGELEHNT_ROESTER = (
     "(domain_id IS NULL OR domain_id NOT IN "
-    "(SELECT id FROM roaster_domains WHERE review_status = 'false_positive'))"
+    "(SELECT id FROM chocolate_producer_domains WHERE review_status = 'false_positive'))"
 )
 NICHT_ABGELEHNT_IMPORTEUR = (
     "(domain_id IS NULL OR domain_id NOT IN "

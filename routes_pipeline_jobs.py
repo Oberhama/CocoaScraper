@@ -2,8 +2,8 @@
 Author: rahn
 Datum: 10.06.2026
 Version: 1.0
-Beschreibung: Background-Job-Infrastruktur fuer LLM-Crawls (F-02 Roaster, F-07
-              Importer). Thread-Runner, Job-Status/Cancel/Liste und Retention.
+Beschreibung: Background-Job-Infrastruktur fuer den Chocolate-Producer-LLM-Crawl.
+              Thread-Runner, Job-Status/Cancel/Liste und Retention.
               Aus routes_pipeline.py ausgelagert (500-Zeilen-Regel).
 """
 # AENDERUNG 10.06.2026: Neue Datei — Job-Endpoints aus routes_pipeline.py
@@ -169,7 +169,7 @@ def _run_llm_crawl_thread(job_id: str):
         # AENDERUNG [19.09.2026]: BH-04 — Meldung mit Referenz-ID statt str(e);
         # der volle Text steht nur im error_log (siehe error_responses).
         meldung = melde_fehler(
-            "pipeline_jobs", "Der Roaster-Crawl ist mit einem Fehler abgebrochen.", e)
+            "pipeline_jobs", "Der Producer-Crawl ist mit einem Fehler abgebrochen.", e)
         _mark_crawl_job_done(job_id, {"status": "error", "error": meldung})
         try:
             with get_db() as conn:
@@ -183,9 +183,9 @@ def _run_llm_crawl_thread(job_id: str):
         loop.close()
 
 
-@router.post("/api/crawl/roasters/llm")
-def crawl_roasters_llm():
-    """Starte Roaster LLM-Crawl als Background-Job."""
+@router.post("/api/crawl/producers/llm")
+def crawl_producers_llm():
+    """Starte Chocolate-Producer-LLM-Crawl als Background-Job."""
     _cleanup_old_crawl_jobs()
     job_id = None
     try:
@@ -195,7 +195,7 @@ def crawl_roasters_llm():
                     jid
                     for jid, job in _llm_crawl_jobs.items()
                     if job.get("status") == "running"
-                    and job.get("job_type", "roaster") == "roaster"
+                    and job.get("job_type", "producer") == "producer"
                 ),
                 None,
             )
@@ -203,14 +203,14 @@ def crawl_roasters_llm():
                 return JSONResponse(
                     status_code=409,
                     content={
-                        "error": "Ein Roaster-Crawl laeuft bereits.",
+                        "error": "Ein Producer-Crawl laeuft bereits.",
                         "job_id": running_job_id,
                     },
                 )
             job_id = str(uuid.uuid4())[:8]
             _llm_crawl_jobs[job_id] = {
                 "status": "running",
-                "job_type": "roaster",
+                "job_type": "producer",
                 "started_at": datetime.now(timezone.utc).isoformat(),
                 "domains_total": 0,
                 "domains_crawled": 0,
@@ -246,15 +246,15 @@ def crawl_roasters_llm():
         return JSONResponse(
             status_code=500,
             content={"error": melde_fehler(
-                "llm_crawl", "Roaster-Crawl konnte nicht gestartet werden.", e)},
+                "llm_crawl", "Producer-Crawl konnte nicht gestartet werden.", e)},
         )
 
 
-# Generische Status/Cancel-Endpoints fuer Roaster+Importer
+# Generische Status/Cancel-Endpoints fuer Producer-Crawls
 @router.get("/api/crawl/llm/status/{job_id}")
-@router.get("/api/crawl/roasters/llm/status/{job_id}")
+@router.get("/api/crawl/producers/llm/status/{job_id}")
 def crawl_llm_status(job_id: str):
-    """Poll LLM crawl job progress (Roaster oder Importer)."""
+    """Poll LLM crawl job progress."""
     with _llm_crawl_jobs_lock:
         job = _llm_crawl_jobs.get(job_id)
         if not job:
@@ -263,9 +263,9 @@ def crawl_llm_status(job_id: str):
 
 
 @router.post("/api/crawl/llm/cancel/{job_id}")
-@router.post("/api/crawl/roasters/llm/cancel/{job_id}")
+@router.post("/api/crawl/producers/llm/cancel/{job_id}")
 def cancel_llm_crawl(job_id: str):
-    """Cancel eines laufenden LLM-Crawl-Jobs (Roaster oder Importer)."""
+    """Cancel eines laufenden Producer-Crawl-Jobs."""
     from fastapi import HTTPException
 
     with _llm_crawl_jobs_lock:
@@ -298,171 +298,3 @@ def list_crawl_jobs():
         ]
     result.sort(key=lambda j: j.get("started_at") or "", reverse=True)
     return {"jobs": result}
-
-
-
-# ══════════════════════════════════════════════════════════════════════════════
-# F-07: Importer LLM-Crawl (Background Job)
-# ══════════════════════════════════════════════════════════════════════════════
-
-# Stub durch echten LLM-Crawl-Endpoint ersetzt
-
-
-def _run_importer_crawl_thread(job_id: str):
-    """Importer LLM-Crawl in eigenem Thread mit Event-Loop."""
-    loop = asyncio.new_event_loop()
-    asyncio.set_event_loop(loop)
-    try:
-        from importer_lauf import crawl_all_importers_llm
-
-        def progress_cb(crawled, total, lots, failed=0, current_domain=""):
-            progress = {
-                "domains_crawled": crawled,
-                "domains_total": total,
-                "total_lots": lots,
-                "domains_failed": failed,
-                "current_domain": current_domain,
-            }
-            with _llm_crawl_jobs_lock:
-                # AENDERUNG [25.08.2026]: F-18 — Job kann durch /api/reset
-                # bereits geleert sein; ohne Guard KeyError im Thread.
-                job = _llm_crawl_jobs.get(job_id)
-                if job is not None:
-                    job.update(progress)
-            try:
-                with get_db() as conn:
-                    update_job_progress(conn, job_id, progress)
-            except Exception:
-                pass
-
-        def cancel_check():
-            with _llm_crawl_jobs_lock:
-                # AENDERUNG [25.08.2026]: F-18 — fehlt der Job, wurde er
-                # geleert (z.B. durch /api/reset). Richtiger Rueckgabewert ist
-                # True (abbrechen), sonst schreibt der Thread weiter in die
-                # gerade geleerte Datenbank.
-                job = _llm_crawl_jobs.get(job_id)
-                if job is None:
-                    return True
-                return job.get("cancel_requested", False)
-
-        result = loop.run_until_complete(
-            crawl_all_importers_llm(
-                progress_callback=progress_cb, cancel_check=cancel_check
-            )
-        )
-        with _llm_crawl_jobs_lock:
-            job = _llm_crawl_jobs.get(job_id)
-            # AENDERUNG [19.09.2026]: BH-16 — ein Ergebnis mit "error"
-            # (gescheiterte Vorabpruefung) endet als 'error', nicht als Erfolg.
-            final_status = job_endstatus(
-                job is None or bool(job.get("cancel_requested")), result)
-        # AENDERUNG [19.09.2026]: BH-46 — nach einem erfolgreichen Crawl die
-        # Folgeschritte (Extraktion, Normalisierung, Matching) anstossen,
-        # solange der Job noch als laufend gilt.
-        if final_status == "completed":
-            result["folgeschritte"] = fuehre_folgeschritte_aus("importer_crawl")
-        # _completed_at fuer Retention-Cleanup stempeln (Merge VOR Progress-Auslesen)
-        _mark_crawl_job_done(job_id, {"status": final_status, **result})
-        with _llm_crawl_jobs_lock:
-            job = _llm_crawl_jobs.get(job_id) or {}
-            progress = {
-                k: job.get(k, 0)
-                for k in [
-                    "domains_crawled",
-                    "domains_total",
-                    "total_lots",
-                    "domains_failed",
-                    "current_domain",
-                ]
-            }
-        try:
-            with get_db() as conn:
-                save_job_state(conn, job_id, "importer_crawl", final_status, progress)
-        except Exception:
-            pass
-    except Exception as e:
-        # AENDERUNG [19.09.2026]: BH-04 — Meldung mit Referenz-ID statt str(e);
-        # der volle Text steht nur im error_log (siehe error_responses).
-        meldung = melde_fehler(
-            "pipeline_jobs", "Der Importer-Crawl ist mit einem Fehler abgebrochen.", e)
-        _mark_crawl_job_done(job_id, {"status": "error", "error": meldung})
-        try:
-            with get_db() as conn:
-                save_job_state(
-                    conn, job_id, "importer_crawl", "error", error_message=meldung
-                )
-        except Exception:
-            pass
-        log_error("importer_crawl_bg", "background_error", str(e))
-    finally:
-        loop.close()
-
-
-@router.post("/api/crawl/importers")
-def crawl_importers_llm():
-    """F-07: Starte Importer LLM-Crawl als Background-Job."""
-    _cleanup_old_crawl_jobs()
-    job_id = None
-    try:
-        with _llm_crawl_jobs_lock:
-            running_job_id = next(
-                (
-                    jid
-                    for jid, job in _llm_crawl_jobs.items()
-                    if job.get("status") == "running"
-                    and job.get("job_type") == "importer"
-                ),
-                None,
-            )
-            if running_job_id:
-                return JSONResponse(
-                    status_code=409,
-                    content={
-                        "error": "Ein Importer-Crawl laeuft bereits.",
-                        "job_id": running_job_id,
-                    },
-                )
-            job_id = str(uuid.uuid4())[:8]
-            _llm_crawl_jobs[job_id] = {
-                "status": "running",
-                "job_type": "importer",
-                "started_at": datetime.now(timezone.utc).isoformat(),
-                "domains_total": 0,
-                "domains_crawled": 0,
-                "domains_failed": 0,
-                "total_lots": 0,
-                "current_domain": "",
-                "errors": [],
-            }
-        with get_db() as conn:
-            save_job_state(
-                conn,
-                job_id,
-                "importer_crawl",
-                "running",
-                {
-                    "domains_crawled": 0,
-                    "domains_total": 0,
-                    "total_lots": 0,
-                    "domains_failed": 0,
-                    "current_domain": "",
-                },
-            )
-        thread = threading.Thread(
-            target=_run_importer_crawl_thread, args=(job_id,), daemon=True
-        )
-        thread.start()
-        return {"job_id": job_id, "status": "started"}
-    except Exception as e:
-        if job_id is not None:
-            with _llm_crawl_jobs_lock:
-                _llm_crawl_jobs.pop(job_id, None)
-        log_error("importer_crawl", "start_error", str(e))
-        return JSONResponse(
-            status_code=500,
-            content={"error": melde_fehler(
-                "importer_crawl", "Importer-Crawl konnte nicht gestartet werden.", e)},
-        )
-
-

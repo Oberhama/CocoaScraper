@@ -30,14 +30,14 @@ from verarbeitungsergebnis import Verarbeitungsergebnis
 @pytest.fixture
 def eine_domain():
     with get_db() as conn:
-        conn.execute("DELETE FROM roaster_domains")
+        conn.execute("DELETE FROM chocolate_producer_domains")
         conn.execute("DELETE FROM error_log")
         cur = conn.execute(
-            "INSERT INTO roaster_domains (domain_url, crawled) VALUES ('testroester.de', 0)")
+            "INSERT INTO chocolate_producer_domains (domain_url, crawled) VALUES ('testroester.de', 0)")
         domain_id = cur.lastrowid
     yield domain_id
     with get_db() as conn:
-        conn.execute("DELETE FROM roaster_domains")
+        conn.execute("DELETE FROM chocolate_producer_domains")
 
 
 def _lauf(monkeypatch, seiten_ergebnis: Verarbeitungsergebnis, lots=None):
@@ -58,7 +58,7 @@ def _lauf(monkeypatch, seiten_ergebnis: Verarbeitungsergebnis, lots=None):
 def _crawled(domain_id) -> int:
     with get_db() as conn:
         return conn.execute(
-            "SELECT crawled FROM roaster_domains WHERE id = ?", (domain_id,)
+            "SELECT crawled FROM chocolate_producer_domains WHERE id = ?", (domain_id,)
         ).fetchone()[0]
 
 
@@ -140,71 +140,3 @@ class TestGesundeDomainsBleibenErfolgreich:
         leer = Verarbeitungsergebnis()
         summary = _lauf(monkeypatch, leer)
         assert summary["domains_failed"] == 0
-
-
-@pytest.fixture
-def eine_importer_domain():
-    with get_db() as conn:
-        conn.execute("DELETE FROM importer_domains")
-        conn.execute("DELETE FROM error_log")
-        cur = conn.execute(
-            "INSERT INTO importer_domains (domain_url, crawled) VALUES ('testimport.de', 0)")
-        domain_id = cur.lastrowid
-    yield domain_id
-    with get_db() as conn:
-        conn.execute("DELETE FROM importer_domains")
-
-
-def _importer_lauf(monkeypatch, seiten_ergebnis: Verarbeitungsergebnis):
-    import importer_lauf
-
-    async def fake_crawl(domain_url, cancel_check=None, partial_lots_out=None,
-                         seitenergebnis=None):
-        if seitenergebnis is not None:
-            seitenergebnis.uebernimm(seiten_ergebnis)
-        return []
-
-    monkeypatch.setattr(importer_lauf, "pruefe_modell", lambda m: None)
-    monkeypatch.setattr(importer_lauf, "crawl_domain_importer", fake_crawl)
-    return asyncio.run(importer_lauf.crawl_all_importers_llm())
-
-
-class TestDerImporterLaufZaehltEbenso:
-    """Dieselbe Luecke bestand im Importer-Crawl. Sie einzeln zu beheben
-    haette denselben Fehler an zwei Stellen unterschiedlich behandelt —
-    beide Laeufe verwenden jetzt dieselbe Form.
-    """
-
-    def test_keine_auswertbare_seite_gilt_als_fehlschlag(self, monkeypatch,
-                                                         eine_importer_domain):
-        gescheitert = Verarbeitungsergebnis()
-        gescheitert.verwirf("llm_extraction_error", 4)
-        summary = _importer_lauf(monkeypatch, gescheitert)
-        assert summary["domains_failed"] == 1
-        assert summary["domains_crawled"] == 0
-
-    def test_wird_nicht_als_gecrawlt_markiert(self, monkeypatch, eine_importer_domain):
-        gescheitert = Verarbeitungsergebnis()
-        gescheitert.verwirf("llm_extraction_error", 4)
-        _importer_lauf(monkeypatch, gescheitert)
-        with get_db() as conn:
-            crawled = conn.execute(
-                "SELECT crawled FROM importer_domains WHERE id = ?",
-                (eine_importer_domain,)).fetchone()[0]
-        assert crawled == 0
-
-    def test_auswertbare_seiten_ohne_lots_bleiben_erfolgreich(self, monkeypatch,
-                                                              eine_importer_domain):
-        ok = Verarbeitungsergebnis()
-        ok.zaehle(3)
-        summary = _importer_lauf(monkeypatch, ok)
-        assert summary["domains_crawled"] == 1
-        assert summary["domains_failed"] == 0
-
-    def test_die_bilanz_trennt_seiten_von_lots(self, monkeypatch, eine_importer_domain):
-        gemischt = Verarbeitungsergebnis()
-        gemischt.zaehle(1)
-        gemischt.verwirf("crawl_error", 2)
-        summary = _importer_lauf(monkeypatch, gemischt)
-        assert "crawl_error" in summary.get("skipped_pages", {})
-        assert "crawl_error" not in summary.get("skipped_lots", {})

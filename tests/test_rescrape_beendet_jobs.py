@@ -22,7 +22,7 @@ def test_rescrape_bricht_laufende_crawls_ab():
     with routes_pipeline_jobs._llm_crawl_jobs_lock:
         routes_pipeline_jobs._llm_crawl_jobs[job_id] = {"status": "running"}
     try:
-        antwort = routes_pipeline.rescrape_reset("roaster")
+        antwort = routes_pipeline.rescrape_reset("producer")
         with routes_pipeline_jobs._llm_crawl_jobs_lock:
             assert routes_pipeline_jobs._llm_crawl_jobs[job_id].get("cancel_requested") is True
         assert antwort["abgebrochene_jobs"]["crawl"] == 1

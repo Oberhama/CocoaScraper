@@ -7,20 +7,17 @@
 
 var PIPELINE_ENDPOINTS = {
     'parse': '/api/parse/reports',
-    'parse-spotlist': '/api/parse/spotlist',
     'extract-roasters': '/api/extract/roasters',
-    'extract-importers': '/api/extract/importers',
     // AENDERUNG [19.09.2026]: BH-46 — Extraktion, Normalisierung und Matching
     'folgeschritte': '/api/pipeline/folgeschritte',
 };
 
-// AENDERUNG 09.03.2026: crawl-importers nutzt jetzt async LLM-Crawl
 document.querySelectorAll('.pipeline-step').forEach(function(step) {
     step.addEventListener('click', function() {
-        // AENDERUNG [19.09.2026]: BH-39 — die Kachel "Roaster Crawlen" hatte
+        // AENDERUNG [17.10.2026]: Crawl-Kachel fuer Producer-Domains integriert.
+        // Die fruehere Kachel "Roaster Crawlen" hatte
         // keinen Eintrag und meldete "Unbekannter Pipeline-Schritt".
-        if (step.dataset.step === 'crawl-roasters') { runLlmCrawl(); }
-        else if (step.dataset.step === 'crawl-importers') { runImporterLlmCrawl(); }
+        if (step.dataset.step === 'crawl-producers') { runLlmCrawl(); }
         else if (step.dataset.step) { runPipeline(step.dataset.step); }
     });
 });
@@ -91,8 +88,7 @@ async function runPipeline(step, options) {
 
 // AENDERUNG 10.03.2026: Nachscrapen — Domains zuruecksetzen + Lots loeschen
 async function runRescrape(scope) {
-    var label = scope === 'all' ? 'Roaster- und Importer-' :
-        scope === 'roaster' ? 'Roaster-' : 'Importer-';
+    var label = 'Chocolate-Producer-';
     if (!confirm('Achtung: Alle ' + label + 'Lots werden geloescht und alle Domains '
         + 'neu gecrawlt. Fortfahren?')) return;
     appendPipelineLog('Nachscrapen: Setze Domains und Lots zurueck (' + scope + ')...');
@@ -111,7 +107,7 @@ async function runFullPipeline() {
     // AENDERUNG [19.09.2026]: BH-46 — die Kette endete nach der Extraktion;
     // Normalisierung und Matching fehlten. 'folgeschritte' fuehrt Extraktion,
     // Normalisierung und Matching serverseitig in fester Reihenfolge aus.
-    var syncSteps = ['parse', 'parse-spotlist', 'folgeschritte'];
+    var syncSteps = ['parse', 'folgeschritte'];
     clearChildren(document.getElementById('pipeline-log'));
 
     // Nachscrapen-Check: Vor Pipeline alle Domains+Lots zuruecksetzen
@@ -128,20 +124,16 @@ async function runFullPipeline() {
         }
     }
 
-    appendPipelineLog('=== Starte vollstaendige Pipeline (Schritt 1-6) ===');
+    appendPipelineLog('=== Starte vollstaendige Pipeline (Schritt 1-3) ===');
 
-    // AENDERUNG 04.05.2026: Fail-Fast — Fehler aus LLM-Crawl/Importer-Crawl
+    // AENDERUNG 04.05.2026: Fail-Fast — Fehler aus dem LLM-Crawl
     // werden propagiert, Pipeline bricht bei Fehler ab statt blind weiterzulaufen.
     try {
-        // Schritt 1: Roaster LLM-Crawl (async)
+        // Schritt 1: Chocolate-Producer LLM-Crawl (async)
         await runLlmCrawl({ propagateError: true });
         await new Promise(function(r) { setTimeout(r, 300); });
 
-        // Schritt 2: Importer LLM-Crawl (async)
-        await runImporterLlmCrawl({ propagateError: true });
-        await new Promise(function(r) { setTimeout(r, 300); });
-
-        // Schritte 3-6: Synchrone Pipeline-Schritte
+        // Schritte 2-3: Synchrone Pipeline-Schritte
         for (var i = 0; i < syncSteps.length; i++) {
             await runPipeline(syncSteps[i], { propagateError: true });
             await new Promise(function(r) { setTimeout(r, 300); });
@@ -221,7 +213,7 @@ function pollJobUntilComplete(jobId, stepEl, logPrefix, intervalMs, timeoutMs) {
 
 async function runLlmCrawl(options) {
     var propagateError = !!(options && options.propagateError);
-    var stepEl = document.querySelector('.pipeline-step[data-step="crawl-roasters"]');
+    var stepEl = document.querySelector('.pipeline-step[data-step="crawl-producers"]');
     if (stepEl) stepEl.classList.add('active-step');
     appendPipelineLog('Starte LLM-Crawl...');
 
@@ -231,7 +223,7 @@ async function runLlmCrawl(options) {
         // laufendem Job) landete als undefiniertes startData und erschien
         // dem Nutzer als "Unbekannter Fehler". api() wirft mit der echten
         // Meldung und zeigt sie als Toast.
-        var startData = await api('/api/crawl/roasters/llm', { method: 'POST' });
+        var startData = await api('/api/crawl/producers/llm', { method: 'POST' });
 
         var jobId = startData.job_id;
         if (!jobId) {
@@ -259,37 +251,3 @@ async function runLlmCrawl(options) {
 }
 
 // cancelLlmCrawl() entfernt — Cancel jetzt in runs.js (cancelRunsLlmCrawl)
-
-// AENDERUNG 09.03.2026: Importer LLM-Crawl (async mit Polling, analog zu runLlmCrawl)
-async function runImporterLlmCrawl(options) {
-    var propagateError = !!(options && options.propagateError);
-    var stepEl = document.querySelector('.pipeline-step[data-step="crawl-importers"]');
-    if (stepEl) stepEl.classList.add('active-step');
-    appendPipelineLog('Starte Importer LLM-Crawl...');
-
-    try {
-        // AENDERUNG [30.08.2026]: W2.4 — api() statt rohem fetch (siehe
-        // runLlmCrawl).
-        var startData = await api('/api/crawl/importers', { method: 'POST' });
-
-        var jobId = startData.job_id;
-        if (!jobId) {
-            var noJobMessage = startData.error || startData.message
-                || 'Kein Job gestartet';
-            appendPipelineLog('Kein Job gestartet: ' + noJobMessage);
-            if (stepEl) stepEl.classList.remove('active-step');
-            if (propagateError) throw new Error(noJobMessage);
-            return;
-        }
-        appendPipelineLog('Importer-Job ' + jobId + ' gestartet — Fortschritt im Runs-Tab.');
-        runsStartMonitoring(jobId);
-
-        await pollJobUntilComplete(jobId, stepEl, 'Importer-Crawl');
-    } catch (e) {
-        appendPipelineLog('FEHLER: ' + e.message);
-        toast('Importer-Crawl Fehler: ' + e.message, 'error');
-        if (stepEl) stepEl.classList.remove('active-step');
-        if (propagateError) throw e;
-    }
-}
-

@@ -239,10 +239,8 @@ document.querySelectorAll('.nav-item[data-page]').forEach(item => {
 var PAGE_REGISTRY = {
     'dashboard':        { title: 'Dashboard',
                           load: function() { loadStats(); loadAuditLog(); } },
-    'roaster-domains':  { title: 'Roaster Domains (F-01)',
-                          load: function() { loadDomains('roaster'); } },
-    'importer-domains': { title: 'Importer Domains (F-06)',
-                          load: function() { loadDomains('importer'); } },
+    'chocolate-producer-domains': { title: 'Chocolate Producer Domains',
+                          load: function() { loadDomains('chocolate-producer'); } },
     'pipeline':         { title: 'Crawling & Extraktion (F-02 bis F-09)',
                           load: null },
     'normalization':    { title: 'Normalisierung (F-12/F-13)',
@@ -347,10 +345,8 @@ async function loadStats() {
         clearChildren(grid);
 
         var cards = [
-            { label: 'Roaster Domains', value: s.roaster_domains, accent: 'amber' },
-            { label: 'Importer Domains', value: s.importer_domains, accent: 'copper' },
-            { label: 'Roaster Lots (Clean)', value: s.roaster_lot_clean, accent: 'sage' },
-            { label: 'Importer Lots (Clean)', value: s.importer_lot_clean, accent: 'sky' },
+            { label: 'Chocolate Producer Domains', value: s.chocolate_producer_domains, accent: 'amber' },
+            { label: 'Legacy coffee lots (Clean)', value: s.roaster_lot_clean, accent: 'sage' },
             { label: 'Matches gesamt', value: s.lot_match, accent: 'sage' },
             { label: 'High Confidence', value: s.match_high, accent: 'sage' },
             { label: 'Medium Confidence', value: s.match_medium, accent: 'amber' },

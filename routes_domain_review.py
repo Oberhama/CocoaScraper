@@ -288,21 +288,9 @@ class ReviewOverride(BaseModel):
         return v
 
 
-# AENDERUNG [25.08.2026]: F-11 des Fix-Plans — Domain-Typ ist jetzt Teil des
-# Pfades.
-# Root Cause: roaster_domains und importer_domains haben getrennte
-# AUTOINCREMENT-Sequenzen, dieselbe id existiert also in beiden Tabellen. Der
-# alte Endpoint kannte nur die id, durchsuchte beide Tabellen in fester
-# Reihenfolge (roaster zuerst) und kehrte beim ersten Treffer zurueck. Ein
-# Klick auf das Review-Badge im Importer-Tab setzte damit die gleichnamige
-# Roaster-Domain auf false_positive — die wurde still vom Crawl ausgeschlossen
-# (llm_scraper filtert auf review_status IS NULL OR 'approved'), waehrend die
-# eigentlich gemeinte Importer-Domain unveraendert blieb. Die Oberflaeche
-# meldete Erfolg.
-_REVIEW_TABELLEN = {
-    "roaster": "roaster_domains",
-    "importer": "importer_domains",
-}
+# AENDERUNG [17.10.2026]: Review-Override auf die einzige aktive Domainquelle
+# begrenzt.
+_REVIEW_TABELLEN = {"producer": "chocolate_producer_domains"}
 
 
 @router.put("/api/review/{domain_type}/{domain_id}")
@@ -310,8 +298,7 @@ def override_review(domain_type: str, domain_id: int, body: ReviewOverride):
     """Manueller Override des Review-Status einer Domain.
 
     Args:
-        domain_type: 'roaster' oder 'importer' — ohne diese Angabe ist die id
-                     ueber beide Tabellen hinweg nicht eindeutig.
+        domain_type: Aktuell ausschliesslich 'producer'.
     """
     table = _REVIEW_TABELLEN.get(domain_type)
     if table is None:
@@ -367,8 +354,7 @@ def override_review_ohne_typ(domain_id: int, body: ReviewOverride):
     raise HTTPException(
         status_code=400,
         detail=(
-            "Diese Route ist veraltet: die Domain-ID ist ueber roaster_domains "
-            "und importer_domains hinweg nicht eindeutig. Bitte "
-            f"PUT /api/review/<roaster|importer>/{domain_id} verwenden."
+            "Diese Route ist veraltet. Bitte "
+            f"PUT /api/review/producer/{domain_id} verwenden."
         ),
     )

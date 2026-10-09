@@ -38,29 +38,15 @@ def test_guthaben_meldung_im_frisch_geladenen_modul():
 @pytest.fixture
 def roester_domain():
     with get_db() as conn:
-        conn.execute("DELETE FROM roaster_domains")
+        conn.execute("DELETE FROM chocolate_producer_domains")
         conn.execute("DELETE FROM roaster_lot_raw")
         cur = conn.execute(
-            "INSERT INTO roaster_domains (domain_url, crawled) VALUES ('teilroester.de', 0)")
+            "INSERT INTO chocolate_producer_domains (domain_url, crawled) VALUES ('teilroester.de', 0)")
         domain_id = cur.lastrowid
     yield domain_id
     with get_db() as conn:
-        conn.execute("DELETE FROM roaster_domains")
+        conn.execute("DELETE FROM chocolate_producer_domains")
         conn.execute("DELETE FROM roaster_lot_raw")
-
-
-@pytest.fixture
-def importer_domain():
-    with get_db() as conn:
-        conn.execute("DELETE FROM importer_domains")
-        conn.execute("DELETE FROM importer_lot_raw")
-        cur = conn.execute(
-            "INSERT INTO importer_domains (domain_url, crawled) VALUES ('teilimporter.de', 0)")
-        domain_id = cur.lastrowid
-    yield domain_id
-    with get_db() as conn:
-        conn.execute("DELETE FROM importer_domains")
-        conn.execute("DELETE FROM importer_lot_raw")
 
 
 def _anzahl(tabelle: str) -> int:
@@ -88,27 +74,6 @@ def test_roester_teil_lots_ueberleben_eine_ausnahme(monkeypatch, roester_domain)
     assert summary["total_lots"] == 1
     assert summary["domains_failed"] == 1
     with get_db() as conn:
-        crawled = conn.execute("SELECT crawled FROM roaster_domains WHERE id = ?",
+        crawled = conn.execute("SELECT crawled FROM chocolate_producer_domains WHERE id = ?",
                                (roester_domain,)).fetchone()[0]
     assert crawled == 0, "Domain mit Ausnahme darf nicht als erledigt gelten"
-
-
-def test_importer_teil_lots_ueberleben_eine_ausnahme(monkeypatch, importer_domain):
-    import importer_lauf
-
-    async def crawl_mit_ausnahme(domain_url, cancel_check=None, partial_lots_out=None,
-                                 seitenergebnis=None):
-        partial_lots_out.append({
-            "coffee_name": "Colombia Huila", "origin": "Colombia",
-            "lot_number": "L-1", "source_url": "https://teilimporter.de/spot",
-            "source_type": "html",
-        })
-        raise RuntimeError("Anbieter antwortet nicht mehr")
-
-    monkeypatch.setattr(importer_lauf, "pruefe_modell", lambda m: None)
-    monkeypatch.setattr(importer_lauf, "crawl_domain_importer", crawl_mit_ausnahme)
-    summary = asyncio.run(importer_lauf.crawl_all_importers_llm())
-
-    assert _anzahl("importer_lot_raw") == 1, "Teil-Lot ging mit der Ausnahme verloren"
-    assert summary["total_lots"] == 1
-    assert summary["domains_failed"] == 1

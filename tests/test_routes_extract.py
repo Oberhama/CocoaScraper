@@ -178,22 +178,6 @@ def test_zaehler_meldet_nur_echte_einfuegungen():
     assert ergebnis["message"].startswith("Keine neuen")
 
 
-def test_importer_extraktion_meldet_skip_gruende():
-    """skipped_reasons fehlte in diesem Endpoint komplett."""
-    from routes_extract import extract_importer_data
-
-    with get_db() as conn:
-        conn.execute("DELETE FROM importer_lot_clean")
-        conn.execute("DELETE FROM importer_lot_raw")
-        conn.execute(
-            "INSERT INTO importer_lot_raw (importer_name, coffee_name, parsed)"
-            " VALUES ('Imp', 'Lot A', 1)"
-        )
-    ergebnis = extract_importer_data()
-    assert ergebnis["extracted"] == 1
-    assert "skipped_reasons" in ergebnis
-
-
 # ── F-27: NULL-sichere Duplikatserkennung manueller Lots ────────────────────
 
 

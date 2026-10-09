@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════
-   CSCTS - Coffee Supply Chain Traceability System
-   Aesthetic: Warm coffee-roastery meets modern data dashboard
+   CSCTS - Cocoa Supply Chain Traceability System
+   Aesthetic: Warm cocoa tones with a modern data dashboard
    ═══════════════════════════════════════════════════════════════════ */
 
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:wght@600;700;800&display=swap');
@@ -81,6 +81,13 @@ body {
     color: var(--crema);
     letter-spacing: -0.02em;
     line-height: 1.2;
+}
+
+.sidebar-brand .brand-icon {
+    width: 30px;
+    height: 30px;
+    object-fit: contain;
+    vertical-align: -0.35em;
 }
 
 .sidebar-brand small {

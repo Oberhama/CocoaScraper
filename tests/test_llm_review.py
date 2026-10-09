@@ -9,6 +9,7 @@ Beschreibung: Regressionstests fuer llm_review — Netzwerkfehler und
 # AENDERUNG [25.08.2026]: Neue Datei zu F-34.
 
 import asyncio
+from pathlib import Path
 
 import pytest
 
@@ -27,6 +28,17 @@ from llm_review import _pruefe_verdict, review_single_domain
 
 
 # ── F-34: Netzwerkfehler faellt kein Urteil ─────────────────────────────────
+
+
+def test_frontend_meldet_auch_reviews_ohne_urteil():
+    quelle = (
+        Path(__file__).resolve().parent.parent
+        / "static" / "js" / "domains.js"
+    ).read_text(encoding="utf-8")
+    assert "s.review_failed || 0" in quelle
+    assert "s.unreachable || 0" in quelle
+    assert "toast(msg, 'warning')" in quelle
+    assert "ohne Urteil:" in quelle
 
 
 def test_unerreichbare_domain_liefert_kein_urteil(monkeypatch):
@@ -114,7 +126,7 @@ def test_nur_zwei_gueltige_werte_definiert():
 def _erreichbare_vorschau(monkeypatch):
     """Liefert eine Vorschau, die den LLM-Aufruf ausloest."""
     async def fake_preview(url):
-        return {"error": None, "title": "Kaffeeroesterei", "body_text": "Kaffee",
+        return {"error": None, "title": "Schokoladenmanufaktur", "body_text": "Schokolade",
                 "meta_description": ""}
     monkeypatch.setattr(llm_review, "_fetch_domain_preview", fake_preview)
 
@@ -409,3 +421,53 @@ def test_alle_prompts_tragen_den_fremdinhalt_hinweis():
     }
     ohne = [name for name, text in prompts.items() if FREMDINHALT_HINWEIS not in text]
     assert not ohne, f"ohne Fremdinhalt-Hinweis: {ohne}"
+
+
+def test_domain_review_prompt_prueft_schweizer_schokoladenhersteller():
+    prompt = llm_review.REVIEW_INSTRUCTION.lower()
+    assert "swiss" in prompt
+    assert "consumer chocolate products" in prompt
+    assert "cocoa sourcing information" in prompt
+    assert "do not require" in prompt
+    assert "news and magazine articles" in prompt
+    assert "retailers that only resell" in prompt
+    assert "coffee roaster" not in prompt
+
+
+# AENDERUNG [08.10.2026]: Der Kakao-Reviewer darf keine Importer-Domains
+# gegen seine Schokoladenkriterien bewerten.
+def test_batch_reviewer_laesst_importer_domains_unberuehrt(monkeypatch):
+    from contextlib import contextmanager
+
+    ausgefuehrte_abfragen = []
+
+    class Ergebnis:
+        def fetchall(self):
+            return [{"id": 1, "domain_url": "schokolade.ch",
+                     "tbl": "chocolate_producer_domains"}]
+
+    class Verbindung:
+        def execute(self, sql):
+            ausgefuehrte_abfragen.append(sql)
+            return Ergebnis()
+
+    @contextmanager
+    def fake_get_db():
+        yield Verbindung()
+
+    async def fake_review(domain_url):
+        return {
+            "verdict": None,
+            "kategorie": "review_failed",
+            "reason": "Kein LLM-Aufruf im Test",
+        }
+
+    monkeypatch.setattr(llm_review, "get_db", fake_get_db)
+    monkeypatch.setattr(llm_review, "review_single_domain", fake_review)
+
+    ergebnis = asyncio.run(llm_review.review_all_unreviewed())
+
+    assert ergebnis["total"] == 1
+    assert len(ausgefuehrte_abfragen) == 1
+    assert "FROM chocolate_producer_domains" in ausgefuehrte_abfragen[0]
+    assert "importer_domains" not in ausgefuehrte_abfragen[0]

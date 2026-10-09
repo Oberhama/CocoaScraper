@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════
-   CSCTS — Domain Management & Search (F-01 / F-06)
+   CSCTS — Chocolate Producer Domain Management & Search
    Depends on: app.js (clearChildren, attachSortHandlers,
                toast, showLoading, hideLoading, api, loadDomains),
                polling.js (createPoller)
@@ -8,7 +8,7 @@
 // ── Domain CRUD ──────────────────────────────────────────────────────
 
 async function addDomains(type) {
-    var inputId = type === 'roaster' ? 'roaster-domain-input' : 'importer-domain-input';
+    var inputId = type + '-domain-input';
     var text = document.getElementById(inputId).value.trim();
     if (!text) { toast('Bitte Domains eingeben.', 'warning'); return; }
 
@@ -84,7 +84,7 @@ async function loadDomains(type) {
                     // trifft der Override die gleichnamige ID der anderen Tabelle.
                     reviewBadge.addEventListener('click', (function(domId, domType) {
                         return function() { toggleReviewStatus(domId, 'false_positive', domType); };
-                    })(r.id, type));
+                    })(r.id, 'producer'));
                 } else if (r.review_status === 'false_positive') {
                     // AENDERUNG 10.06.2026: badge-error statt badge-danger (badge-danger existiert nicht im CSS)
                     reviewBadge.className = 'badge badge-error';
@@ -94,7 +94,7 @@ async function loadDomains(type) {
                     tr.style.opacity = '0.5';
                     reviewBadge.addEventListener('click', (function(domId, domType) {
                         return function() { toggleReviewStatus(domId, 'approved', domType); };
-                    })(r.id, type));
+                    })(r.id, 'producer'));
                 } else {
                     reviewBadge.className = 'badge';
                     reviewBadge.textContent = 'Ausstehend';
@@ -114,7 +114,7 @@ async function loadDomains(type) {
                     resetBtn.style.marginLeft = '0.35rem';
                     resetBtn.addEventListener('click', (function(domId, domType) {
                         return function() { toggleReviewStatus(domId, 'pending', domType); };
-                    })(r.id, type));
+                    })(r.id, 'producer'));
                     tdReview.appendChild(resetBtn);
                 }
 
@@ -419,20 +419,29 @@ var _reviewPoller = createPoller({
         } else {
             msg = 'Review fertig: ' + (s.approved || 0) + ' approved, '
                 + (s.false_positive || 0) + ' false positive';
-            toast(msg, 'success');
+            var reviewFailed = s.review_failed || 0;
+            var unreachable = s.unreachable || 0;
+            var updateErrors = s.errors || 0;
+            var noVerdict = reviewFailed + unreachable + updateErrors;
+            if (noVerdict) {
+                msg += '; ohne Urteil: ' + reviewFailed + ' LLM-Fehler, '
+                    + unreachable + ' nicht erreichbar, '
+                    + updateErrors + ' Speicherfehler';
+                toast(msg, 'warning');
+            } else {
+                toast(msg, 'success');
+            }
         }
         _reviewStatusEls().forEach(function(el) { el.textContent = msg; });
         // AENDERUNG 09.03.2026: Beide Domain-Typen nach Review-Ende laden
-        loadDomains('roaster');
-        loadDomains('importer');
+        loadDomains('chocolate-producer');
     },
 });
 
-// AENDERUNG 09.03.2026: Status-Text in beide Spans (Roaster + Importer)
+// Status-Text fuer den Producer-Domain-Review
 function _reviewStatusEls() {
     return [
         document.getElementById('review-status-text'),
-        document.getElementById('importer-review-status-text'),
     ].filter(Boolean);
 }
 
@@ -455,10 +464,8 @@ function pollReviewStatus() {
     _reviewPoller.start(_reviewJobId);
 }
 
-// AENDERUNG [25.08.2026]: F-11 — domainType ist Pflicht. Ohne ihn ist die ID
-// ueber roaster_domains und importer_domains hinweg nicht eindeutig.
 async function toggleReviewStatus(domainId, newStatus, domainType) {
-    if (domainType !== 'roaster' && domainType !== 'importer') {
+    if (domainType !== 'producer') {
         toast('Domain-Typ fehlt — Review-Status nicht geaendert.', 'error');
         return;
     }
@@ -470,8 +477,6 @@ async function toggleReviewStatus(domainId, newStatus, domainType) {
         toast(newStatus === 'pending'
               ? 'Review zurueckgesetzt — Domain wird erneut geprueft.'
               : 'Review-Status aktualisiert.', 'success');
-        // AENDERUNG 09.03.2026: Beide Domain-Typen laden
-        loadDomains('roaster');
-        loadDomains('importer');
+        loadDomains('chocolate-producer');
     } catch (e) { /* handled */ }
 }

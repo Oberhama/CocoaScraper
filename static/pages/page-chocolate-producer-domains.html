@@ -1,0 +1,56 @@
+        <div class="page" id="page-chocolate-producer-domains">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Schweizer Schokoladenhersteller suchen (Brave + Exa)</h3>
+                </div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label>Suchbegriff (optional)</label>
+                        <input type="text" id="chocolate-producer-search-query" placeholder="z.B. Schweizer Schokoladenhersteller Kakao Herkunft Lieferkette">
+                        <div class="form-help">Leer lassen fuer Suchanfragen auf Deutsch, Englisch, Franzoesisch und Italienisch. Gesucht werden Hersteller sowie Kakao-Quellen wie Unternehmensberichte, Beschaffung, Herkunft und Rueckverfolgbarkeit.</div>
+                    </div>
+                    <div class="search-chips">
+                        <button class="btn btn-secondary btn-sm search-chip" onclick="searchDomainsWithQuery('chocolate-producer', 'Schweizer Schokoladenhersteller Tafelschokolade Pralinen')">Hersteller finden</button>
+                        <button class="btn btn-secondary btn-sm search-chip" onclick="searchDomainsWithQuery('chocolate-producer', 'Swiss chocolate manufacturers cocoa sourcing traceability sustainability report')">Supply-Chain-Reports (EN)</button>
+                        <button class="btn btn-secondary btn-sm search-chip" onclick="searchDomainsWithQuery('chocolate-producer', 'Schweizer Schokoladenhersteller Nachhaltigkeitsbericht Kakao Herkunft')">Berichte und Herkunft (DE)</button>
+                        <button class="btn btn-secondary btn-sm search-chip" onclick="searchDomainsWithQuery('chocolate-producer', 'fabricant suisse chocolat cacao origine approvisionnement traçabilité')">Fabricants et cacao (FR)</button>
+                        <button class="btn btn-secondary btn-sm search-chip" onclick="searchDomainsWithQuery('chocolate-producer', 'produttori svizzeri cioccolato cacao origine filiera sostenibilità')">Produttori e cacao (IT)</button>
+                    </div>
+                    <div style="margin-top:1rem;display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+                        <button class="btn btn-primary" onclick="searchDomains('chocolate-producer', 'brave')">&#128269; Brave Search</button>
+                        <button class="btn btn-primary" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);" onclick="searchDomains('chocolate-producer', 'exa')">&#10024; Exa Semantic Search</button>
+                        <button class="btn btn-success" id="chocolate-producer-adopt-btn" style="display:none;" onclick="adoptDomains('chocolate-producer')">Ausgewaehlte uebernehmen</button>
+                    </div>
+                    <div id="chocolate-producer-search-results" style="margin-top:1rem;"></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header">
+                    <h3>Schokoladenhersteller-Domains manuell hinzufuegen</h3>
+                </div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label>Domains (eine pro Zeile)</label>
+                        <textarea id="chocolate-producer-domain-input" placeholder="beispiel.ch"></textarea>
+                        <div class="form-help">Format: domain.tld - Regex-Validierung: ^([a-z0-9-]+\.)+[a-z]{2,}$</div>
+                    </div>
+                    <button class="btn btn-primary" onclick="addDomains('chocolate-producer')">&#10010; Domains speichern</button>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header">
+                    <h3>Gespeicherte Schokoladenhersteller</h3>
+                    <span class="badge badge-success" id="chocolate-producer-domain-count">0</span>
+                </div>
+                <div class="card-body">
+                    <div style="margin-bottom:0.75rem;display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+                        <button class="btn btn-primary" onclick="startReview()">&#128270; Hersteller-Domains pruefen (LLM)</button>
+                        <span id="review-status-text" style="font-size:0.82rem;color:var(--light-roast);"></span>
+                    </div>
+                    <div class="table-wrap">
+                        <table><thead><tr><th>ID</th><th>Domain</th><th>Review</th><th>Crawl</th><th>Erstellt</th><th></th></tr></thead>
+                        <tbody id="chocolate-producer-domains-table"></tbody></table>
+                    </div>
+                </div>
+            </div>
+        </div>

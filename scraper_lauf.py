@@ -57,7 +57,7 @@ async def crawl_all_roasters_llm(progress_callback=None, cancel_check=None) -> d
     # false_positive-Domains ueberspringe (Domain Reviewer)
     with get_db() as conn:
         rows = conn.execute(
-            "SELECT id, domain_url FROM roaster_domains "
+            "SELECT id, domain_url FROM chocolate_producer_domains "
             "WHERE crawled = 0 AND (review_status IS NULL OR review_status = 'approved')"
         ).fetchall()
 
@@ -170,7 +170,7 @@ async def crawl_all_roasters_llm(progress_callback=None, cancel_check=None) -> d
                 # partielle Daten wurden gespeichert)
                 with get_db() as conn:
                     conn.execute(
-                        "UPDATE roaster_domains SET crawled = 1 WHERE id = ?",
+                        "UPDATE chocolate_producer_domains SET crawled = 1 WHERE id = ?",
                         (domain_id,),
                     )
                 if timed_out:

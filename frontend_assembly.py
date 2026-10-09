@@ -30,8 +30,7 @@ PLATZHALTER = "<!-- SEITEN -->\n"
 # welche Seite bei gleichem CSS gewinnt. Deshalb explizit und nicht per glob.
 SEITEN = (
     "page-dashboard",
-    "page-roaster-domains",
-    "page-importer-domains",
+    "page-chocolate-producer-domains",
     "page-pipeline",
     "page-normalization",
     "page-data-explorer",

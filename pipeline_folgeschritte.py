@@ -23,14 +23,13 @@ from fastapi.responses import JSONResponse
 from error_responses import melde_fehler
 from helpers import log_audit
 from routes_data import run_matching
-from routes_extract import extract_importer_data, extract_roaster_data
+from routes_extract import extract_roaster_data
 from routes_normalize import normalize_countries, normalize_species, normalize_units
 
 logger = logging.getLogger(__name__)
 
 FOLGESCHRITTE = (
     ("extract_roasters", extract_roaster_data),
-    ("extract_importers", extract_importer_data),
     ("normalize_units", normalize_units),
     ("normalize_countries", normalize_countries),
     ("normalize_species", normalize_species),

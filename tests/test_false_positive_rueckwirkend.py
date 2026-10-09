@@ -23,16 +23,16 @@ from db_migrations import run_migrations
 @pytest.fixture
 def zwei_domains():
     with get_db() as conn:
-        for tabelle in ("roaster_lot_clean", "roaster_lot_raw", "roaster_domains",
+        for tabelle in ("roaster_lot_clean", "roaster_lot_raw", "chocolate_producer_domains",
                         "importer_lot_clean", "importer_lot_raw", "importer_domains"):
             conn.execute(f"DELETE FROM {tabelle}")
-        ok = conn.execute("INSERT INTO roaster_domains (domain_url, review_status, crawled) "
+        ok = conn.execute("INSERT INTO chocolate_producer_domains (domain_url, review_status, crawled) "
                           "VALUES ('echter-roester.de', 'approved', 1)").lastrowid
-        fp = conn.execute("INSERT INTO roaster_domains (domain_url, review_status, crawled) "
+        fp = conn.execute("INSERT INTO chocolate_producer_domains (domain_url, review_status, crawled) "
                           "VALUES ('www.maschinenshop.com', 'false_positive', 1)").lastrowid
     yield ok, fp
     with get_db() as conn:
-        for tabelle in ("roaster_lot_clean", "roaster_lot_raw", "roaster_domains"):
+        for tabelle in ("roaster_lot_clean", "roaster_lot_raw", "chocolate_producer_domains"):
             conn.execute(f"DELETE FROM {tabelle}")
 
 

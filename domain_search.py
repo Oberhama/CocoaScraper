@@ -27,36 +27,31 @@ DOMAIN_RE = re.compile(r"^([a-z0-9-]+\.)+[a-z]{2,}$", re.IGNORECASE)
 
 
 
-ROASTER_SEARCH_QUERIES = [
-    "specialty coffee roaster transparency report",
-    "Kaffeeröster Transparenzbericht Herkunft",
-    "third wave coffee roaster supply chain traceability",
-    "direct trade coffee roaster sourcing origin",
-    "specialty coffee roasters Europe transparency",
+# AENDERUNG [08.10.2026]: Domain-Suche auf Schweizer Schokoladenhersteller
+# und Quellen zu deren Kakao-Lieferketten umgestellt.
+CHOCOLATE_PRODUCER_SEARCH_QUERIES = [
+    "Schweizer Schokoladenhersteller Hersteller Tafelschokolade Pralinen Kakao",
+    "Schweizer Schokolade Kakao Herkunft Lieferkette Transparenz",
+    "Schweizer Schokoladenunternehmen Nachhaltigkeitsbericht Kakao Beschaffung",
+    "Swiss chocolate manufacturers cocoa sourcing traceability sustainability report",
+    "Swiss chocolate brands cocoa origins farmers supply chain transparency",
+    "Swiss bean-to-bar chocolate makers cocoa origin direct trade farms",
+    "fabricant suisse chocolat cacao origine approvisionnement traçabilité",
+    "produttori svizzeri cioccolato cacao origine filiera sostenibilità",
+    "Swiss chocolate company cocoa supplier code deforestation sourcing policy",
 ]
 
-IMPORTER_SEARCH_QUERIES = [
-    "green coffee importer spot list current offer",
-    "Rohkaffee Importeur Preisliste aktuell",
-    "green coffee trader offering list Europe",
-    "specialty green coffee importers wholesale",
-    "green bean coffee import spot price list",
+EXA_CHOCOLATE_PRODUCER_QUERIES = [
+    "List of chocolate manufacturers based in Switzerland producing consumer chocolate products",
+    "Swiss chocolate makers and brands manufacturing chocolate products in Switzerland",
+    "Swiss chocolate manufacturer cocoa sourcing origin traceability company report",
+    "Swiss chocolate company sustainability report cocoa supply chain farmers and origins",
+    "Swiss confectionery manufacturer cocoa procurement sustainability report",
+    "Schweizer Schokoladenhersteller Nachhaltigkeitsbericht Kakaolieferkette Herkunft",
+    "fabricant suisse de chocolat rapport durabilité approvisionnement origine cacao",
+    "produttore svizzero di cioccolato rapporto sostenibilità provenienza cacao filiera",
+    "Swiss chocolate manufacturer cocoa traceability sourcing policy supplier list deforestation",
 ]
-
-EXA_ROASTER_QUERIES = [
-    "specialty coffee roaster transparency report with FOB prices paid to farmers",
-    "coffee roaster green coffee sourcing report showing origin country and price per kg",
-    "direct trade coffee roaster publishing supply chain data with producer prices",
-    "Kaffeeröster Transparenzbericht mit FOB-Preisen und Herkunftsland",
-    "third wave coffee roaster traceability report lot data ICO numbers",
-]
-
-EXA_IMPORTER_QUERIES = [
-    "green coffee importer current spot offering list with prices",
-    "specialty green coffee trader wholesale price list warehouse stock",
-    "Rohkaffee Importeur aktuelle Angebotsliste Preise Lager",
-]
-
 
 # AENDERUNG [25.08.2026]: F-33 des Fix-Plans — gemeinsame Ergebnis-Aufbereitung.
 # Root Cause: Der Blocklist-Check wurde beim spaeteren Hinzufuegen der
@@ -64,7 +59,7 @@ EXA_IMPORTER_QUERIES = [
 # Brave-Suche lieferte damit regelmaessig Treffer auf instagram.com,
 # facebook.com, youtube.com usw. (35 Eintraege in DOMAIN_BLOCKLIST). Sie
 # erschienen in der Trefferliste, liessen sich uebernehmen und landeten in
-# roaster_domains. Der nachgelagerte Schutz greift erst spaet und nur
+# Chocolate-Producer-Domains. Der nachgelagerte Schutz greift erst spaet und nur
 # teilweise: crawl_domain_llm ueberspringt sie zwar, der LLM-Domain-Reviewer
 # hat sie vorher aber bereits kostenpflichtig geprueft.
 # Zugleich war die Extraktions- und Dedup-Logik in beiden Funktionen doppelt.
@@ -204,5 +199,3 @@ def _exa_search(query: str, num_results: int = 10) -> list[dict]:
             results.append(eintrag)
 
     return results
-
-

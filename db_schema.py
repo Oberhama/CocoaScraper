@@ -16,7 +16,15 @@ Beschreibung: Tabellendefinitionen der SQLite-Datenbank als ein
 from constants import DEFAULT_LLM_MODEL
 
 SCHEMA_SQL = f"""
-        -- F-01: Roaster Domain Input
+        -- Chocolate producer domains are the active domain source.
+        CREATE TABLE IF NOT EXISTS chocolate_producer_domains (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            domain_url TEXT UNIQUE NOT NULL,
+            crawled INTEGER DEFAULT 0,
+            created_at TEXT DEFAULT (datetime('now'))
+        );
+
+        -- Legacy migration source only; active routes use producer domains.
         CREATE TABLE IF NOT EXISTS roaster_domains (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             domain_url TEXT UNIQUE NOT NULL,
@@ -24,7 +32,7 @@ SCHEMA_SQL = f"""
             created_at TEXT DEFAULT (datetime('now'))
         );
 
-        -- F-06: Importer Domain Input
+        -- Legacy domain archive retained for data compatibility, not routed.
         CREATE TABLE IF NOT EXISTS importer_domains (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             domain_url TEXT UNIQUE NOT NULL,

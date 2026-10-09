@@ -220,6 +220,7 @@ def run_migrations(conn):
         _backfill_region_cooperative(conn)
 
     _weitere_migrationen(conn)
+    _migrate_chocolate_producer_domains(conn)
 
 
 def _backfill_region_cooperative(conn):
@@ -268,7 +269,7 @@ def _weitere_migrationen(conn):
         "review_model": "TEXT",
         "domain_title": "TEXT",
     }
-    for table in ("roaster_domains", "importer_domains"):
+    for table in ("chocolate_producer_domains", "importer_domains"):
         cols = {
             r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()
         }
@@ -346,8 +347,8 @@ def _weitere_migrationen(conn):
         "CREATE INDEX IF NOT EXISTS idx_etf_group ON exporter_trade_flow(exporter_group)",
         "CREATE INDEX IF NOT EXISTS idx_etf_period ON exporter_trade_flow(period)",
         "CREATE INDEX IF NOT EXISTS idx_ctf_reporter ON country_trade_flow(reporter_country)",
-        "CREATE INDEX IF NOT EXISTS idx_roaster_domains_crawled ON roaster_domains(crawled)",
-        "CREATE INDEX IF NOT EXISTS idx_roaster_domains_review ON roaster_domains(review_status)",
+        "CREATE INDEX IF NOT EXISTS idx_chocolate_producer_domains_crawled ON chocolate_producer_domains(crawled)",
+        "CREATE INDEX IF NOT EXISTS idx_chocolate_producer_domains_review ON chocolate_producer_domains(review_status)",
         "CREATE INDEX IF NOT EXISTS idx_importer_domains_crawled ON importer_domains(crawled)",
         "CREATE INDEX IF NOT EXISTS idx_importer_domains_review ON importer_domains(review_status)",
         "CREATE INDEX IF NOT EXISTS idx_rlc_origin ON roaster_lot_clean(origin_country)",
@@ -381,6 +382,44 @@ def _host_ohne_www(url: str | None) -> str:
     return host[4:] if host.startswith("www.") else host
 
 
+def _migrate_chocolate_producer_domains(conn):
+    """Kopiert bisherige Roaster-Domains verlustfrei in die aktive Producer-Tabelle."""
+    legacy = {
+        row[0]
+        for row in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table'"
+        )
+    }
+    if "roaster_domains" not in legacy:
+        return
+
+    producer_cols = {
+        row[1] for row in conn.execute(
+            "PRAGMA table_info(chocolate_producer_domains)"
+        )
+    }
+    legacy_cols = {
+        row[1] for row in conn.execute("PRAGMA table_info(roaster_domains)")
+    }
+    fields = (
+        "id", "domain_url", "crawled", "created_at", "review_status",
+        "review_reason", "review_ts", "review_model", "domain_title",
+    )
+    target_fields = [field for field in fields if field in producer_cols]
+    select_fields = [
+        field if field in legacy_cols else "NULL AS " + field
+        for field in target_fields
+    ]
+    conn.execute(
+        "INSERT OR IGNORE INTO chocolate_producer_domains "
+        f"({', '.join(target_fields)}) SELECT {', '.join(select_fields)} "
+        "FROM roaster_domains"
+    )
+    logging.getLogger(__name__).info(
+        "Migration: Roaster-Domains in Chocolate-Producer-Domains uebernommen"
+    )
+
+
 def _domain_id_migration(conn):
     """raw-Tabellen erhalten domain_id; Altbestand wird ueber den Host zugeordnet.
 
@@ -391,7 +430,7 @@ def _domain_id_migration(conn):
     pruefen. Idempotent: die Spalte wird nur angelegt, wenn sie fehlt; der
     Nachtrag betrifft nur Zeilen mit domain_id IS NULL.
     """
-    for raw_tabelle, domain_tabelle in (("roaster_lot_raw", "roaster_domains"),
+    for raw_tabelle, domain_tabelle in (("roaster_lot_raw", "chocolate_producer_domains"),
                                         ("importer_lot_raw", "importer_domains")):
         spalten = {r[1] for r in conn.execute(f"PRAGMA table_info({raw_tabelle})")}
         if "domain_id" not in spalten:

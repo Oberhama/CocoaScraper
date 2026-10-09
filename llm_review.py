@@ -1,9 +1,9 @@
 """
 Author: rahn
 Datum: 09.03.2026
-Version: 1.0
+Version: 1.1
 Beschreibung: LLM-basierter Domain-Reviewer — prueft vor dem Crawl ob eine Domain
-              ein echter Kaffee-Roester/Importeur mit Transparenzdaten ist.
+              zu einem Schweizer Schokoladenhersteller von Endprodukten gehoert.
               Markiert Domains als 'approved' oder 'false_positive'.
 """
 # Neue Datei — Domain-Vorpruefung gegen False Positives
@@ -36,23 +36,28 @@ _KOPF_ZEICHEN = 200_000  # Suchbereich fuer <title>/<meta> (BH-03)
 # Urteil selbst braucht nur rund 60 Tokens, das Denken davor ein Vielfaches.
 REVIEW_MAX_TOKENS = 2000
 
-REVIEW_INSTRUCTION = """Analyze this website and determine if it belongs to a COFFEE ROASTER or COFFEE IMPORTER that publishes transparency or sourcing data. Return valid JSON.
+# AENDERUNG [08.10.2026]: Reviewer auf das neue Projektziel Kakao umgestellt.
+# Hersteller werden unabhaengig davon zugelassen, ob die Startseite bereits
+# Kakao-Lieferkettendaten zeigt; Artikel und reine Wiederverkaeufer nicht.
+REVIEW_INSTRUCTION = """Analyze this website and determine whether it is the official website of a Swiss manufacturer or brand owner of consumer chocolate products. Return valid JSON.
 
 You will receive the page title, meta description, and first part of the page body text.
 
-Determine:
-1. Is this a specialty coffee roaster, green coffee importer, or coffee trading company?
-2. Does it likely publish transparency reports, sourcing tables, FOB price lists, or green coffee offering lists?
+Approve the domain when the available evidence indicates that:
+1. The company is Swiss-based or manufactures chocolate products in Switzerland.
+2. It makes or owns brands of finished consumer chocolate products, such as chocolate bars, pralines, truffles, seasonal chocolates, or other branded chocolate confectionery.
 
 Return JSON with:
-- "verdict": "approved" if this is a real coffee roaster/importer that likely has sourcing data
-- "verdict": "false_positive" if this is NOT a coffee business (news site, Wikipedia, Reddit, research paper, blog, general food company, tea-only company, etc.)
+- "verdict": "approved" if this is an official website for a Swiss consumer chocolate manufacturer or brand owner. Do not require cocoa sourcing information to be visible on the homepage; the crawler may find it on other pages.
+- "verdict": "false_positive" if the website is not itself such a manufacturer or brand owner, or there is not enough evidence that it is Swiss or makes finished consumer chocolate products.
 - "reason": Brief explanation (1-2 sentences) why you made this decision
 - "domain_title": The company/brand name if identifiable, otherwise null
 
-Examples of FALSE POSITIVES: Wikipedia articles, Reddit posts, news articles about coffee, academic papers, general food retailers, restaurant review sites, non-coffee businesses.
+Examples of FALSE POSITIVES: News and magazine articles, Wikipedia or other encyclopedias, directories, research papers, blogs, marketplaces, retailers that only resell other companies' chocolate, cocoa traders, cocoa processors, and suppliers of chocolate ingredients without their own finished consumer chocolate products.
 
-Examples of APPROVED: Coffee roasters with online shops, green coffee importers/traders, specialty coffee companies with sourcing pages."""
+Examples of APPROVED: Swiss chocolate factories and chocolatiers with their own branded bars or pralines; Swiss companies whose official site presents their own finished chocolate products, even if cocoa origins or sourcing reports are not immediately visible.
+
+Do not approve a domain merely because it mentions Swiss chocolate or cocoa sourcing. Judge the organization represented by the website, not an article or third-party page about it."""
 # AENDERUNG [19.09.2026]: BH-05 — Fremdinhalt als Daten kennzeichnen
 REVIEW_INSTRUCTION = f"{REVIEW_INSTRUCTION}\n\n{FREMDINHALT_HINWEIS}"
 
@@ -155,7 +160,7 @@ def _pruefe_verdict(wert, domain_url: str) -> str | None:
 
 
 async def review_single_domain(domain_url: str, model: str | None = None) -> dict:
-    """Review a single domain via LLM to determine if it's a real coffee roaster.
+    """Review whether a domain represents a Swiss consumer chocolate maker.
 
     Returns dict: {verdict, reason, domain_title, model, error}
     """
@@ -332,7 +337,7 @@ async def review_all_unreviewed(
     progress_callback=None,
     cancel_check=None,
 ) -> dict:
-    """Review all domains without review_status.
+    """Review unreviewed Swiss chocolate manufacturer domains.
 
     Args:
         progress_callback: Optional fn(current, total, domain_url, verdict)
@@ -340,15 +345,14 @@ async def review_all_unreviewed(
 
     Returns dict with review summary stats.
     """
-    # Beide Tabellen (roaster + importer) reviewen
+    # AENDERUNG [08.10.2026]: Importer-Domains nicht mehr gegen Kakao-Kriterien
+    # pruefen; der Reviewer gilt fuer die neue Schokoladenhersteller-Liste.
     with get_db() as conn:
-        roaster_rows = conn.execute(
-            "SELECT id, domain_url, 'roaster_domains' AS tbl FROM roaster_domains WHERE review_status IS NULL"
+        rows = conn.execute(
+            "SELECT id, domain_url, 'chocolate_producer_domains' AS tbl "
+            "FROM chocolate_producer_domains WHERE review_status IS NULL"
         ).fetchall()
-        importer_rows = conn.execute(
-            "SELECT id, domain_url, 'importer_domains' AS tbl FROM importer_domains WHERE review_status IS NULL"
-        ).fetchall()
-    rows = [dict(r) for r in roaster_rows] + [dict(r) for r in importer_rows]
+    rows = [dict(r) for r in rows]
 
     total = len(rows)
     # AENDERUNG [25.08.2026]: "kein Urteil" nach Ursache trennen. Vorher lief

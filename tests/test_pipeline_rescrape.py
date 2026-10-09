@@ -34,27 +34,27 @@ def test_rescrape_reset_rejects_invalid_scope_before_db(monkeypatch):
 
     assert response.status_code == 400
     assert body == {
-        "error": "Ungueltiger scope. Erlaubte Werte: all, roaster, importer.",
+        "error": "Ungueltiger scope. Erlaubte Werte: all, producer.",
         "scope": "invalid",
-        "allowed_scopes": ["all", "roaster", "importer"],
+        "allowed_scopes": ["all", "producer"],
     }
 
 
-def test_crawl_roasters_llm_running_job_returns_409():
+def test_crawl_producers_llm_running_job_returns_409():
     with routes_pipeline_jobs._llm_crawl_jobs_lock:
-        routes_pipeline_jobs._llm_crawl_jobs["roaster-job"] = {
+        routes_pipeline_jobs._llm_crawl_jobs["producer-job"] = {
             "status": "running",
-            "job_type": "roaster",
+            "job_type": "producer",
         }
 
-    response = routes_pipeline_jobs.crawl_roasters_llm()
+    response = routes_pipeline_jobs.crawl_producers_llm()
     body = json.loads(response.body)
 
     assert isinstance(response, JSONResponse)
     assert response.status_code == 409
     assert body == {
-        "error": "Ein Roaster-Crawl laeuft bereits.",
-        "job_id": "roaster-job",
+        "error": "Ein Producer-Crawl laeuft bereits.",
+        "job_id": "producer-job",
     }
 
 
@@ -64,19 +64,19 @@ def test_crawl_roasters_llm_running_job_returns_409():
 # Spaltennamen, Datei- und httpx-Fehler absolute Pfade. Jetzt geht der
 # Volltext in error_log und ins Server-Log, der Client bekommt eine fachliche
 # Meldung mit Referenz-ID.
-def test_crawl_roasters_llm_start_exception_returns_500(monkeypatch):
+def test_crawl_producers_llm_start_exception_returns_500(monkeypatch):
     def fail_get_db():
         raise RuntimeError("db offline")
 
     monkeypatch.setattr(routes_pipeline_jobs, "get_db", fail_get_db)
     monkeypatch.setattr(routes_pipeline_jobs, "log_error", lambda *args, **kwargs: None)
 
-    response = routes_pipeline_jobs.crawl_roasters_llm()
+    response = routes_pipeline_jobs.crawl_producers_llm()
     body = json.loads(response.body)
 
     assert isinstance(response, JSONResponse)
     assert response.status_code == 500
-    assert body["error"].startswith("Roaster-Crawl konnte nicht gestartet werden.")
+    assert body["error"].startswith("Producer-Crawl konnte nicht gestartet werden.")
     assert "db offline" not in body["error"], "Rohtext geht wieder an den Client"
     assert "Referenz" in body["error"]
     assert routes_pipeline_jobs._llm_crawl_jobs == {}
@@ -98,39 +98,11 @@ def test_extract_roaster_data_exception_returns_500(monkeypatch):
     assert "db offline" not in body["error"], "Rohtext geht wieder an den Client"
 
 
-def test_crawl_importers_llm_running_job_returns_409():
-    with routes_pipeline_jobs._llm_crawl_jobs_lock:
-        routes_pipeline_jobs._llm_crawl_jobs["importer-job"] = {
-            "status": "running",
-            "job_type": "importer",
-        }
+def test_importer_crawl_endpoint_is_removed():
+    from app import app
 
-    response = routes_pipeline_jobs.crawl_importers_llm()
-    body = json.loads(response.body)
-
-    assert isinstance(response, JSONResponse)
-    assert response.status_code == 409
-    assert body == {
-        "error": "Ein Importer-Crawl laeuft bereits.",
-        "job_id": "importer-job",
-    }
-
-
-def test_crawl_importers_llm_start_exception_returns_500(monkeypatch):
-    def fail_get_db():
-        raise RuntimeError("db offline")
-
-    monkeypatch.setattr(routes_pipeline_jobs, "get_db", fail_get_db)
-    monkeypatch.setattr(routes_pipeline_jobs, "log_error", lambda *args, **kwargs: None)
-
-    response = routes_pipeline_jobs.crawl_importers_llm()
-    body = json.loads(response.body)
-
-    assert isinstance(response, JSONResponse)
-    assert response.status_code == 500
-    assert body["error"].startswith("Importer-Crawl konnte nicht gestartet werden.")
-    assert "db offline" not in body["error"]
-    assert routes_pipeline_jobs._llm_crawl_jobs == {}
+    pfade = set(app.openapi()["paths"])
+    assert "/api/crawl/importers" not in pfade
 
 
 # AENDERUNG [25.08.2026]: F-02 des Fix-Plans — rescrape_reset rief log_audit

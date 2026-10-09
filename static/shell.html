@@ -3,19 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CSCTS - Coffee Supply Chain Traceability</title>
-    <link rel="stylesheet" href="/static/css/style.css">
+    <title>CSCTS - Cocoa Supply Chain Traceability</title>
+    <link rel="stylesheet" href="/static/css/style.css?v=2">
     <link rel="stylesheet" href="/static/css/components.css">
     <link rel="stylesheet" href="/static/css/runs.css">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#9749;</text></svg>">
+    <link rel="icon" href="/static/img/cocoa-pod.svg" type="image/svg+xml">
 </head>
 <body>
 
 <!-- ═══ Sidebar ═══ -->
 <nav class="sidebar">
     <div class="sidebar-brand">
-        <h1>&#9749; CSCTS</h1>
-        <small>Coffee Supply Chain Traceability</small>
+        <h1><img class="brand-icon" src="/static/img/cocoa-pod.svg" alt=""> CSCTS</h1>
+        <small>Cocoa Supply Chain Traceability</small>
     </div>
     <div class="sidebar-nav">
         <div class="nav-section">Uebersicht</div>
@@ -24,11 +24,8 @@
         </a>
 
         <div class="nav-section">Datenquellen</div>
-        <a class="nav-item" data-page="roaster-domains">
-            <span class="icon">&#9737;</span> Roaster Domains
-        </a>
-        <a class="nav-item" data-page="importer-domains">
-            <span class="icon">&#9873;</span> Importer Domains
+        <a class="nav-item" data-page="chocolate-producer-domains">
+            <span class="icon">&#9737;</span> Chocolate Producer Domains
         </a>
 
         <div class="nav-section">Pipeline</div>
@@ -109,7 +106,7 @@
 <!-- AENDERUNG [30.08.2026]: W2.1 — gemeinsames Polling-Modul, muss VOR
      pipeline.js/runs.js/runs_trade.js geladen sein -->
 <script src="/static/js/polling.js?v=1"></script>
-<script src="/static/js/domains.js?v=9"></script>
+<script src="/static/js/domains.js?v=10"></script>
 <script src="/static/js/pipeline.js?v=11"></script>
 <script src="/static/js/normalize.js?v=3"></script>
 <script src="/static/js/runs.js?v=4"></script>

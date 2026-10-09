@@ -2,7 +2,7 @@
 Author: rahn
 Datum: 07.03.2026
 Version: 1.2
-Beschreibung: Domain-CRUD (F-01/F-06) und Domain-Reviewer.
+Beschreibung: Chocolate-Producer-Domain-CRUD und Domain-Reviewer.
               Brave/Exa-Suchlogik in domain_search.py.
 """
 
@@ -22,10 +22,8 @@ from helpers import log_error, log_audit
 from routes_domain_review import _start_review_job
 from domain_search import (
     DOMAIN_RE,
-    ROASTER_SEARCH_QUERIES,
-    IMPORTER_SEARCH_QUERIES,
-    EXA_ROASTER_QUERIES,
-    EXA_IMPORTER_QUERIES,
+    CHOCOLATE_PRODUCER_SEARCH_QUERIES,
+    EXA_CHOCOLATE_PRODUCER_QUERIES,
     _brave_search,
     _exa_search,
 )
@@ -64,20 +62,20 @@ class SearchQuery(BaseModel):
     query: str | None = None
 
 
-# ── F-01: Roaster Domain CRUD ────────────────────────────────────────────────
+# ── Chocolate Producer Domain CRUD ───────────────────────────────────────────
 
 
-@router.get("/api/roaster-domains")
-def list_roaster_domains():
+@router.get("/api/chocolate-producer-domains")
+def list_chocolate_producer_domains():
     with get_db() as conn:
         rows = conn.execute(
-            "SELECT * FROM roaster_domains ORDER BY created_at DESC"
+            "SELECT * FROM chocolate_producer_domains ORDER BY created_at DESC"
         ).fetchall()
     return rows_to_list(rows)
 
 
-@router.post("/api/roaster-domains")
-def add_roaster_domains(input: DomainInput):
+@router.post("/api/chocolate-producer-domains")
+def add_chocolate_producer_domains(input: DomainInput):
     # AENDERUNG [25.08.2026]: F-24 des Fix-Plans — Domains normalisiert
     # ablegen. Verhindert nicht nur roaster_name 'Www', sondern auch, dass
     # 'foo.com' und 'www.foo.com' als zwei Eintraege nebeneinander stehen
@@ -106,7 +104,8 @@ def add_roaster_domains(input: DomainInput):
                 continue
             try:
                 conn.execute(
-                    "INSERT INTO roaster_domains (domain_url) VALUES (?)", (domain,)
+                    "INSERT INTO chocolate_producer_domains (domain_url) VALUES (?)",
+                    (domain,),
                 )
                 results["inserted"] += 1
             except sqlite3.IntegrityError:
@@ -125,7 +124,7 @@ def add_roaster_domains(input: DomainInput):
                           f"Domain {domain} nicht gespeichert: {exc}", conn=conn)
 
     log_audit(
-        "roaster_domain_input",
+        "chocolate_producer_domain_input",
         f"Inserted {results['inserted']}, Invalid {len(results['invalid'])}, "
         f"Duplicates {len(results['duplicates'])}, Errors {len(results['errors'])}, "
         f"Received {results['total_received']}",
@@ -138,10 +137,12 @@ def add_roaster_domains(input: DomainInput):
     return results
 
 
-@router.delete("/api/roaster-domains/{domain_id}")
-def delete_roaster_domain(domain_id: int):
+@router.delete("/api/chocolate-producer-domains/{domain_id}")
+def delete_chocolate_producer_domain(domain_id: int):
     with get_db() as conn:
-        conn.execute("DELETE FROM roaster_domains WHERE id = ?", (domain_id,))
+        conn.execute(
+            "DELETE FROM chocolate_producer_domains WHERE id = ?", (domain_id,)
+        )
     return {"status": "deleted"}
 
 
@@ -192,139 +193,33 @@ def _run_domain_search(
     }
 
 
-@router.post("/api/search/roaster-domains")
-def search_roaster_domains(input: SearchQuery):
+@router.post("/api/search/chocolate-producer-domains")
+def search_chocolate_producer_domains(input: SearchQuery):
     queries = (
         [input.query.strip()]
         if input.query and input.query.strip()
-        else ROASTER_SEARCH_QUERIES
+        else CHOCOLATE_PRODUCER_SEARCH_QUERIES
     )
     return _run_domain_search(
-        "roaster_domains",
+        "chocolate_producer_domains",
         queries,
         lambda q: _brave_search(q, 10),
         1.1,
-        "search_roaster_domains",
+        "search_chocolate_producer_domains",
     )
 
 
-@router.post("/api/search/roaster-domains/exa")
-def exa_search_roaster_domains(input: SearchQuery):
+@router.post("/api/search/chocolate-producer-domains/exa")
+def exa_search_chocolate_producer_domains(input: SearchQuery):
     queries = (
         [input.query.strip()]
         if input.query and input.query.strip()
-        else EXA_ROASTER_QUERIES
+        else EXA_CHOCOLATE_PRODUCER_QUERIES
     )
     return _run_domain_search(
-        "roaster_domains",
+        "chocolate_producer_domains",
         queries,
         lambda q: _exa_search(q, 10),
         0.5,
-        "exa_search_roaster_domains",
-    )
-
-
-# ── F-06: Importer Domain CRUD ────────────────────────────────────────────────
-
-
-@router.get("/api/importer-domains")
-def list_importer_domains():
-    with get_db() as conn:
-        rows = conn.execute(
-            "SELECT * FROM importer_domains ORDER BY created_at DESC"
-        ).fetchall()
-    return rows_to_list(rows)
-
-
-@router.post("/api/importer-domains")
-def add_importer_domains(input: DomainInput):
-    # AENDERUNG [25.08.2026]: F-24 des Fix-Plans — Domains normalisiert
-    # ablegen. Verhindert nicht nur roaster_name 'Www', sondern auch, dass
-    # 'foo.com' und 'www.foo.com' als zwei Eintraege nebeneinander stehen
-    # (die UNIQUE-Constraint auf domain_url greift dort sonst nicht).
-    lines = [
-        _normalisiere_domain(line)
-        for line in input.domains.strip().splitlines()
-        if line.strip()
-    ]
-    results = {
-        "inserted": 0,
-        "invalid": [],
-        "duplicates": [],
-        "errors": [],
-        "total_received": len(lines),
-    }
-
-    with get_db() as conn:
-        for domain in lines:
-            if not DOMAIN_RE.match(domain):
-                results["invalid"].append(domain)
-                log_error(
-                    "F-06", "validation", f"Domain-Format ist ungueltig: {domain}",
-                    conn=conn,
-                )
-                continue
-            try:
-                conn.execute(
-                    "INSERT INTO importer_domains (domain_url) VALUES (?)", (domain,)
-                )
-                results["inserted"] += 1
-            except sqlite3.IntegrityError:
-                results["duplicates"].append(domain)
-            except Exception as exc:
-                # AENDERUNG [25.08.2026]: F-48 — siehe add_roaster_domains
-                results["errors"].append(domain)
-                log_error("F-06", "db_error",
-                          f"Domain {domain} nicht gespeichert: {exc}", conn=conn)
-
-    log_audit(
-        "importer_domain_input",
-        f"Inserted {results['inserted']}, Invalid {len(results['invalid'])}, "
-        f"Duplicates {len(results['duplicates'])}, Errors {len(results['errors'])}, "
-        f"Received {results['total_received']}",
-    )
-    # Auto-Review nach Adopt starten
-    if results["inserted"] > 0:
-        review = _start_review_job()
-        if review.get("status") == "started":
-            results["review_job_id"] = review["job_id"]
-    return results
-
-
-@router.delete("/api/importer-domains/{domain_id}")
-def delete_importer_domain(domain_id: int):
-    with get_db() as conn:
-        conn.execute("DELETE FROM importer_domains WHERE id = ?", (domain_id,))
-    return {"status": "deleted"}
-
-
-@router.post("/api/search/importer-domains")
-def search_importer_domains(input: SearchQuery):
-    queries = (
-        [input.query.strip()]
-        if input.query and input.query.strip()
-        else IMPORTER_SEARCH_QUERIES
-    )
-    return _run_domain_search(
-        "importer_domains",
-        queries,
-        lambda q: _brave_search(q, 10),
-        1.1,
-        "search_importer_domains",
-    )
-
-
-@router.post("/api/search/importer-domains/exa")
-def exa_search_importer_domains(input: SearchQuery):
-    queries = (
-        [input.query.strip()]
-        if input.query and input.query.strip()
-        else EXA_IMPORTER_QUERIES
-    )
-    return _run_domain_search(
-        "importer_domains",
-        queries,
-        lambda q: _exa_search(q, 10),
-        0.5,
-        "exa_search_importer_domains",
+        "exa_search_chocolate_producer_domains",
     )

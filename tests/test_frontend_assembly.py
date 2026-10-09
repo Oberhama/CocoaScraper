@@ -72,6 +72,15 @@ def test_huelle_enthaelt_geruest():
         assert pflicht in markup, f"{pflicht} fehlt in der Huelle"
 
 
+def test_branding_verwendet_cocoa_titel_und_kakaofrucht():
+    dokument = baue_index_html()
+    assert "<title>CSCTS - Cocoa Supply Chain Traceability</title>" in dokument
+    assert "<small>Cocoa Supply Chain Traceability</small>" in dokument
+    assert 'src="/static/img/cocoa-pod.svg"' in dokument
+    assert "Coffee Supply Chain Traceability" not in dokument
+    assert "&#9749;" not in dokument
+
+
 # AENDERUNG [30.08.2026]: W2.5 des Fixplans — die Seiten-Registry im Frontend
 # (PAGE_REGISTRY in app.js, ersetzt Titel-Map und loadPageData-Switch) darf
 # nicht von SEITEN wegdriften. SEITEN bleibt die fuehrende Quelle.

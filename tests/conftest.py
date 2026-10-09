@@ -54,7 +54,6 @@ _JOB_THREAD_ZIELE = (
     "_run_correction_thread",
     "_run_gapfill_thread",
     "_run_llm_crawl_thread",
-    "_run_importer_crawl_thread",
     "_run_trade_fetch_thread",
     "_run_research_thread",
 )

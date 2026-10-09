@@ -49,4 +49,4 @@ def test_crawl_jobs_nutzen_die_gemeinsame_regel():
     import routes_pipeline_jobs
 
     quelle = inspect.getsource(routes_pipeline_jobs)
-    assert quelle.count("job_endstatus(") == 2, "Roaster- und Importer-Crawl"
+    assert quelle.count("job_endstatus(") == 1, "ein aktiver Producer-Crawl"

@@ -47,8 +47,7 @@ EXPORT_TABLES = {
 DOWNLOADABLE_TABLES = set(EXPORT_TABLES) | {
     "roaster_lot_raw",
     "importer_lot_raw",
-    "roaster_domains",
-    "importer_domains",
+    "chocolate_producer_domains",
     "error_log",
     "audit_log",
 }
@@ -151,5 +150,4 @@ def _loesche_datei(pfad: str) -> None:
         os.unlink(pfad)
     except OSError as exc:
         logger.warning("Temp-Export nicht geloescht (%s): %s", pfad, exc)
-
 

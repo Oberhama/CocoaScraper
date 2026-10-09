@@ -17,10 +17,8 @@ import pytest
 
 from domain_search import (
     DOMAIN_RE,
-    EXA_IMPORTER_QUERIES,
-    EXA_ROASTER_QUERIES,
-    IMPORTER_SEARCH_QUERIES,
-    ROASTER_SEARCH_QUERIES,
+    CHOCOLATE_PRODUCER_SEARCH_QUERIES,
+    EXA_CHOCOLATE_PRODUCER_QUERIES,
     _ergebnis_aus_url,
 )
 from lookup_data import DOMAIN_BLOCKLIST
@@ -85,14 +83,14 @@ class TestDomainRegex:
 
 class TestSuchanfragen:
     @pytest.mark.parametrize("liste,name", [
-        (ROASTER_SEARCH_QUERIES, "ROASTER_SEARCH_QUERIES"),
-        (IMPORTER_SEARCH_QUERIES, "IMPORTER_SEARCH_QUERIES"),
-        (EXA_ROASTER_QUERIES, "EXA_ROASTER_QUERIES"),
-        (EXA_IMPORTER_QUERIES, "EXA_IMPORTER_QUERIES"),
+        (CHOCOLATE_PRODUCER_SEARCH_QUERIES, "CHOCOLATE_PRODUCER_SEARCH_QUERIES"),
+        (EXA_CHOCOLATE_PRODUCER_QUERIES, "EXA_CHOCOLATE_PRODUCER_QUERIES"),
     ])
     def test_listen_sind_gefuellt_und_frei_von_duplikaten(self, liste, name):
         assert liste, f"{name} ist leer"
         assert len(set(liste)) == len(liste), f"{name} enthaelt doppelte Anfragen"
 
-    def test_roaster_und_importer_anfragen_unterscheiden_sich(self):
-        assert set(ROASTER_SEARCH_QUERIES) != set(IMPORTER_SEARCH_QUERIES)
+    def test_suchanfragen_sind_auf_schweizer_schokolade_ausgerichtet(self):
+        alle = " ".join(CHOCOLATE_PRODUCER_SEARCH_QUERIES + EXA_CHOCOLATE_PRODUCER_QUERIES)
+        assert "Schweizer Schokoladenhersteller" in alle
+        assert "coffee" not in alle.lower()

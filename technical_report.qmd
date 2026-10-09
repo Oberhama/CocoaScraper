@@ -1,0 +1,218 @@
+---
+title: "Application of AI Webscraping for Studying Cacao Supply Chains"
+author: "Manuel Oberhänsli"
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    number-depth: 2
+
+bibliography: references.bib
+csl: apa.csl
+---
+
+# Technical Report
+
+**Course:** PWRG2\
+**Semester:** HS 2026\
+**Research Group:** Geoinformatics\
+**Programme:** MSc Environmental and Natural Resources\
+**Institution:** Zürich University of Applied Sciences, ZHAW
+
+# Introduction
+
+Companies and their products have a significant influence on the environment through decisions made along their supply chains and production processes. In the broader context of sustainable development, reliable information about companies, products, and their supply chains is therefore essential. However, such information is often difficult to access, unstructured, incomplete, or not publicly available. Traditionally, information is collected through internet research and company reports, a process that can be highly time-consuming and requires substantial manual effort.
+
+Comprehensive and high-quality supply chain data are particularly important for life cycle assessments, which depend on detailed information about the origin and production of materials. With the increasing availability of artificial intelligence (AI), AI-based web scraping offers new possibilities for collecting and structuring such information in a more automated way. These methods have the potential to reduce the effort required while providing more comprehensive datasets. However, the technology is still relatively new, and there is limited experience regarding the quality, reliability, and reproducibility of the information it produces.
+
+This study investigates the use of AI-based web scraping to obtain detailed information on the cocoa supply chains of Swiss chocolate manufacturers. The main questions are which manufacturers source cocoa from which origins and, where possible, what environmentally relevant characteristics can be identified regarding cocoa production. The methodology is based on an existing approach developed for coffee supply chains and is adapted where necessary to the specific characteristics of cocoa. In addition to applying AI-based web scraping, a central aim of the study is to evaluate the quality of the resulting data by comparing repeated applications of the same models, different AI models, and the generated information with the underlying sources.
+
+## Cacao Supply Chain Structure
+
+Cocoa is primarily cultivated in Latin America, West Africa, Southeast Asia, and Oceania. The processing of cocoa begins with the cultivation and harvesting of the cocoa fruit. After harvesting, the cocoa beans are removed from the pods and, together with the surrounding pulp, undergo fermentation. The beans are then dried, usually on or near the farm. These fermented and dried cocoa beans represent the main form in which cocoa is traded internationally.
+
+Further processing can take place at different locations and by different actors along the supply chain. The dried beans may first be cleaned and sorted and are subsequently roasted, broken, and dehulled to produce cocoa nibs. The nibs are ground into cocoa mass, which can be further processed into cocoa butter and cocoa press cake. The press cake can subsequently be ground into cocoa powder. Alternatively, cocoa mass can be combined with ingredients such as sugar and additional cocoa butter and undergo mixing, refining, and conching to produce chocolate. The final chocolate is then tempered, moulded, and packaged as a consumer product.
+
+The supply chain between cocoa farmers and chocolate manufacturers can vary considerably. Farmers generally carry out cultivation, harvesting, removal of the beans from the pods, fermentation, and drying themselves. From there, cocoa may pass through several intermediary stages before reaching a chocolate manufacturer. Local cooperatives can collect cocoa from multiple farmers, perform quality checks, aggregate the beans, and organize sales and, in some cases, logistics. Traders and aggregators may consolidate larger quantities from different producers, conduct further quality control, and prepare cocoa for export. International traders can then handle larger volumes and organize international transport and trade.
+
+Further processing may be carried out by specialized cocoa processors. Depending on the supply chain, these companies may produce and trade products such as cleaned or roasted cocoa beans, cocoa nibs, cocoa mass, cocoa butter, cocoa press cake, cocoa powder, or chocolate mass. These intermediate products can themselves be traded and used as inputs by other companies further along the supply chain.
+
+Chocolate manufacturers ultimately produce chocolate products that are sold to consumers, ranging from large industrial manufacturers such as Nestlé, Lindt & Sprüngli, and Delica to small local chocolatiers. The extent to which manufacturers carry out the processing themselves differs substantially. **Bean-to-bar manufacturers** process cocoa beans themselves and may source beans directly from farmers or cooperatives, whereas other manufacturers purchase already processed cocoa products such as cocoa mass, cocoa butter, cocoa powder, or chocolate mass and only perform selected processing steps themselves.
+
+Consequently, there is no single standard cocoa supply chain. A relatively short supply chain may connect a farmer or cooperative directly with a small bean-to-bar manufacturer, while an industrial supply chain can involve several intermediaries, traders, processors, and international transport stages before cocoa reaches the chocolate manufacturer. The same intermediate cocoa products can also enter different supply chains at different stages, making the origin of the cocoa used in a final chocolate product potentially difficult to trace.
+
+## Environmental impact of Cocoa plantations
+
+— ADD JUSTIFICATION FOR WHY FRUIT PRODUCTION MATTERS MOST —
+
+Cocoa plantations can either replace natural ecosystems or retain some of their functions, depending especially on whether forests are cleared, how intensively farms are managed, and how much shade-tree diversity remains.
+
+**Potential harms and examples**
+
+- **Deforestation and habitat loss:** Expanding farms into forests removes native vegetation and fragments habitat. Conversion to full-sun cocoa in Côte d’Ivoire was associated with losses of native plant diversity and species richness; a review reports substantial forest loss linked to cocoa expansion in West Africa. [@tondoh_ecological_2015]
+
+- **Lower biodiversity under intensive management:** Simplified, unshaded plantations generally support fewer forest plants than shaded farms or remnant forest. Shade does not make a cocoa farm equivalent to natural forest, however: one Ghana study recorded many shade-tree species but still found low diversity relative to comparable systems. [@tondoh_ecological_2015; @dawoe_shade_2016]
+
+- **Soil degradation and erosion risk:** Forest conversion and intensive cultivation can deplete soil organic carbon and nutrients and reduce soil quality; the severity depends on site and management [@tondoh_ecological_2015].
+
+- **Pesticide pollution:** Chemical pest and disease control can contaminate soils and water and create ecotoxicity risks. An assessment in Côte d’Ivoire detected pesticide residues across the sampled sites and in cocoa, soils, and water matrices.
+
+- **Climate emissions:** Clearing forests releases carbon and removes carbon-storing trees. In a Côte d’Ivoire farm assessment, deforestation was a major contributor to cocoa-related greenhouse-gas emissions [@vervuurt_modelling_2022].
+
+**Potential benefits—mainly in well-managed shaded systems**
+
+- **Carbon storage and climate mitigation:** Retaining shade trees stores carbon above ground; Ghana cocoa landscapes in one study held, on average, more carbon in shade trees than in cocoa trees [@dawoe_shade_2016].
+
+- **More habitat and farm diversity:** A mix of shade, fruit, and other useful trees can support more varied farm structure and products, and can help maintain some ecological functions compared with simplified plantations. This is a benefit relative to less-shaded farms [@tschora_co-benefits_2020].
+
+- **Resilience and soil-related benefits:** Agroforestry can help with climate adaptation and soil fertility, while tree products may diversify farm outputs; outcomes depend on tree composition and how the farm is managed [@tschora_co-benefits_2020].
+
+## Cacao product labels and specifications
+
+Chapter for explaining the following labels (and maybe more if they come up)
+
+- Fairtrade
+
+- Rainforest Alliance (or UTZ)
+
+- EU Organic
+
+- Swiss Bio
+
+- Demeter
+
+- Natureland
+
+- ISO 34101
+
+- Fair for Life
+
+- FSC
+
+- Company specific Labels an Sustainability Programs
+
+## Research questions
+
+This study investigates the application of AI-based web scraping for collecting and structuring information on the cocoa supply chains of Swiss chocolate manufacturers. The first research question addresses how AI can be implemented to identify relevant supply-chain information, including cocoa origins, intermediate products, production practices, certifications, and environmental characteristics. The second research question examines the reliability and reproducibility of the data generated by AI-based web scraping by comparing repeated extractions, different AI models, and the generated information with the underlying sources.
+
+The study therefore addresses the following research questions:
+
+1.  **How can AI-based web scraping be implemented to collect and structure information on the cocoa supply chains of Swiss chocolate manufacturers?**
+
+2.  **How reliable and reproducible is the information generated by AI-based web scraping?**
+
+# Methodology
+
+## Attributes
+
+The table of the target data in this research should contain one data point for each single direct source of cocoa products per consumer-chocolate producing Swiss company. For each entry there should be the following attributes:
+
+- id (number)
+
+- company (text)
+
+- product_type (list: cocoa pods, fermented cocoa beans, dried cocoa beans, roasted cocoa beans, cocoa nibs, cocoa mass/paste/liquor, cocoa cake, cocoa powder, cocoa butter, chocolate, other)
+
+- product_source_type (list: farmer, cooperative, trader, processor)
+
+- product_source_country (text)
+
+- product_source_region (text)
+
+- quantity (number in kg per year)
+
+- bean_source_world_region (list: Latinamerica, Africa, Asia, Oceania)
+
+- bean_source_country (text)
+
+- bean_source_region (text)
+
+- bean_source_village (text)
+
+- bean_source_farm (text)
+
+- bean_sort (text)
+
+- label_Fairtrade (bin)
+
+- label_Rainforest_Alliance_UTZ (bin)
+
+- label_EU_Organic (bin)
+
+- label_Swiss_Bio (bin)
+
+- label_Demeter (bin)
+
+- label_Natureland (bin)
+
+- label_ISO_34101 (bin)
+
+- label_Fair_for_Life (bin)
+
+- label_FSC (bin)
+
+- label_company_specific (text)
+
+- source_of_information_type (list: company report, company website, other report, other website)
+
+- source of information (text)
+
+## AI Webscraping
+
+Based on previously implemented methodology on coffee supply chains.
+
+Settle on 3 process models and 5 AI models to run each of them 10 times with:
+
+3 process models \* 5 AI models \* 10 runs = 150 data tables
+
+AI Process models (play around, settle on 3 process models). example of one:
+
+1.  Gather Websites
+2.  Keep only the ones with relevant information
+3.  extract information
+4.  check for duplicate data
+5.  normalize data
+6.  Assemble data
+7.  check??
+8.  ...
+
+Try 5 AI models, for example:
+
+1.  OpenAI
+2.  Claude
+3.  Gemini
+4.  Grok
+5.  Deepseek
+
+## Model evaluation
+
+### data deviation in same model repetition
+
+group the 150 generated data by process model and AI model (10 tables each) and find average deviation from mean between each of the data point.
+
+### data comparison between different models
+
+...
+
+### manual data validation
+
+for each process model average the results. verify some data points manually. quantify diversion.
+
+# Results
+
+overall methodology suitability
+
+best process model
+
+best AI model
+
+# Discussion
+
+The results indicate ...
+
+# Conclusions
+
+The main conclusions of this analysis are ...
+
+# References

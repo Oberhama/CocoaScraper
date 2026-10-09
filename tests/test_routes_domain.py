@@ -16,25 +16,19 @@ from routes_domain_review import (
 
 
 @pytest.fixture
-def domains_mit_gleicher_id():
-    """Legt in beiden Tabellen je eine Domain mit derselben ID an.
-
-    Genau diese Konstellation entsteht im Normalbetrieb, weil beide Tabellen
-    eigene AUTOINCREMENT-Sequenzen haben.
-    """
+def producer_domain():
+    """Legt eine Chocolate-Producer-Domain fuer Review-Tests an."""
     with get_db() as conn:
-        conn.execute("DELETE FROM roaster_domains WHERE domain_url LIKE 'f11-%'")
-        conn.execute("DELETE FROM importer_domains WHERE domain_url LIKE 'f11-%'")
         conn.execute(
-            "INSERT INTO roaster_domains (id, domain_url) VALUES (9911, 'f11-roaster.test')"
+            "DELETE FROM chocolate_producer_domains WHERE domain_url LIKE 'f11-%'"
         )
         conn.execute(
-            "INSERT INTO importer_domains (id, domain_url) VALUES (9911, 'f11-importer.test')"
+            "INSERT INTO chocolate_producer_domains (id, domain_url) "
+            "VALUES (9911, 'f11-producer.test')"
         )
     yield 9911
     with get_db() as conn:
-        conn.execute("DELETE FROM roaster_domains WHERE id = 9911")
-        conn.execute("DELETE FROM importer_domains WHERE id = 9911")
+        conn.execute("DELETE FROM chocolate_producer_domains WHERE id = 9911")
 
 
 def _status(tabelle: str, domain_id: int):
@@ -45,31 +39,17 @@ def _status(tabelle: str, domain_id: int):
     return row["review_status"] if row else "FEHLT"
 
 
-def test_importer_override_trifft_nur_importer(domains_mit_gleicher_id):
-    """Root Cause: Der alte Endpoint durchsuchte beide Tabellen in fester
-    Reihenfolge (roaster zuerst) und brach beim ersten Treffer ab. Ein Klick
-    im Importer-Tab setzte damit die Roaster-Domain auf false_positive und
-    schloss sie still vom Crawl aus."""
-    domain_id = domains_mit_gleicher_id
-    override_review("importer", domain_id, ReviewOverride(review_status="false_positive"))
-
-    assert _status("importer_domains", domain_id) == "false_positive"
-    assert _status("roaster_domains", domain_id) is None, (
-        "Roaster-Domain wurde faelschlich mitgeaendert"
+def test_producer_override_setzt_review_status(producer_domain):
+    override_review(
+        "producer", producer_domain,
+        ReviewOverride(review_status="false_positive"),
     )
+    assert _status("chocolate_producer_domains", producer_domain) == "false_positive"
 
 
-def test_roaster_override_trifft_nur_roaster(domains_mit_gleicher_id):
-    domain_id = domains_mit_gleicher_id
-    override_review("roaster", domain_id, ReviewOverride(review_status="false_positive"))
-
-    assert _status("roaster_domains", domain_id) == "false_positive"
-    assert _status("importer_domains", domain_id) is None
-
-
-def test_unbekannter_typ_wird_abgelehnt(domains_mit_gleicher_id):
+def test_unbekannter_typ_wird_abgelehnt(producer_domain):
     with pytest.raises(HTTPException) as exc:
-        override_review("kaffee", domains_mit_gleicher_id,
+        override_review("kaffee", producer_domain,
                         ReviewOverride(review_status="approved"))
     assert exc.value.status_code == 400
     assert "domain_type" in exc.value.detail
@@ -77,7 +57,7 @@ def test_unbekannter_typ_wird_abgelehnt(domains_mit_gleicher_id):
 
 def test_unbekannte_id_liefert_404():
     with pytest.raises(HTTPException) as exc:
-        override_review("roaster", 999999, ReviewOverride(review_status="approved"))
+        override_review("producer", 999999, ReviewOverride(review_status="approved"))
     assert exc.value.status_code == 404
 
 
@@ -106,17 +86,17 @@ def test_frontend_reicht_domain_typ_durch():
 
 
 # AENDERUNG [25.08.2026]: F-34 des Fix-Plans — Review zuruecksetzen.
-def test_review_laesst_sich_zuruecksetzen(domains_mit_gleicher_id):
+def test_review_laesst_sich_zuruecksetzen(producer_domain):
     """Ohne diese Moeglichkeit liess sich ein Fehlurteil (etwa aus einem
     Netzwerkfehler waehrend des Reviews) nur per direktem DB-Zugriff
     korrigieren — die Domain blieb dauerhaft vom Crawl ausgeschlossen."""
-    domain_id = domains_mit_gleicher_id
-    override_review("roaster", domain_id,
+    domain_id = producer_domain
+    override_review("producer", domain_id,
                     ReviewOverride(review_status="false_positive"))
-    assert _status("roaster_domains", domain_id) == "false_positive"
+    assert _status("chocolate_producer_domains", domain_id) == "false_positive"
 
-    override_review("roaster", domain_id, ReviewOverride(review_status="pending"))
-    assert _status("roaster_domains", domain_id) is None, (
+    override_review("producer", domain_id, ReviewOverride(review_status="pending"))
+    assert _status("chocolate_producer_domains", domain_id) is None, (
         "review_status wurde nicht auf NULL zurueckgesetzt"
     )
 

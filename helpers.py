@@ -34,6 +34,7 @@ logger = logging.getLogger(__name__)
 
 VALID_TABLES = frozenset(
     {
+        "chocolate_producer_domains",
         "roaster_domains",
         "importer_domains",
         "roaster_lot_raw",

@@ -26,7 +26,7 @@ WURZEL = Path(__file__).resolve().parent.parent
 def test_reihenfolge_ist_festgelegt():
     namen = [name for name, _ in pipeline_folgeschritte.FOLGESCHRITTE]
     assert namen == [
-        "extract_roasters", "extract_importers",
+        "extract_roasters",
         "normalize_units", "normalize_countries", "normalize_species",
         "match",
     ]
@@ -67,7 +67,7 @@ def test_crawl_und_gapfill_loesen_die_folgeschritte_aus():
     import routes_gapfill
     import routes_pipeline_jobs
 
-    assert inspect.getsource(routes_pipeline_jobs).count("fuehre_folgeschritte_aus(") == 2
+    assert inspect.getsource(routes_pipeline_jobs).count("fuehre_folgeschritte_aus(") == 1
     assert "fuehre_folgeschritte_aus(" in inspect.getsource(routes_gapfill)
 
 

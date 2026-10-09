@@ -126,7 +126,7 @@ async def lifespan(app):
 
 
 app = FastAPI(
-    title="CSCTS - Coffee Supply Chain Traceability System", lifespan=lifespan
+    title="CSCTS - Cocoa Supply Chain Traceability System", lifespan=lifespan
 )
 
 
@@ -230,8 +230,7 @@ def get_stats():
     with get_db() as conn:
         stats = {}
         for table in [
-            "roaster_domains",
-            "importer_domains",
+            "chocolate_producer_domains",
             "roaster_lot_raw",
             "roaster_lot_clean",
             "importer_lot_raw",
@@ -254,13 +253,9 @@ def get_stats():
 
         # Crawled counts
         row = conn.execute(
-            "SELECT COUNT(*) as cnt FROM roaster_domains WHERE crawled = 1"
+            "SELECT COUNT(*) as cnt FROM chocolate_producer_domains WHERE crawled = 1"
         ).fetchone()
-        stats["roaster_domains_crawled"] = row["cnt"]
-        row = conn.execute(
-            "SELECT COUNT(*) as cnt FROM importer_domains WHERE crawled = 1"
-        ).fetchone()
-        stats["importer_domains_crawled"] = row["cnt"]
+        stats["chocolate_producer_domains_crawled"] = row["cnt"]
 
         # Recent errors (last 24h)
         row = conn.execute(
@@ -299,6 +294,7 @@ def reset_database(body: ResetConfirm):
         "roaster_lot_raw",
         "importer_lot_raw",
         "roaster_domains",
+        "chocolate_producer_domains",
         "importer_domains",
         "error_log",
         "audit_log",

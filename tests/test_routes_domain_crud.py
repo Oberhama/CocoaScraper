@@ -13,16 +13,14 @@ import sqlite3
 
 import pytest
 
+from db_migrations import _migrate_chocolate_producer_domains
 from database import get_db
 from routes_domain import (
     DomainInput,
     _normalisiere_domain,
-    add_importer_domains,
-    add_roaster_domains,
-    delete_importer_domain,
-    delete_roaster_domain,
-    list_importer_domains,
-    list_roaster_domains,
+    add_chocolate_producer_domains,
+    delete_chocolate_producer_domain,
+    list_chocolate_producer_domains,
 )
 
 
@@ -33,7 +31,7 @@ class _GestoerteVerbindung:
         self._echt = echt
 
     def execute(self, sql, *args, **kwargs):
-        if "INSERT INTO roaster_domains" in sql:
+        if "INSERT INTO chocolate_producer_domains" in sql:
             raise sqlite3.OperationalError("database is locked")
         return self._echt.execute(sql, *args, **kwargs)
 
@@ -42,7 +40,7 @@ class _GestoerteVerbindung:
 
 
 def _mit_gestoertem_insert(monkeypatch, modul, aufruf):
-    """Fuehrt `aufruf` aus, waehrend jedes INSERT in roaster_domains scheitert."""
+    """Fuehrt `aufruf` aus, waehrend das Producer-Domain-INSERT scheitert."""
     from contextlib import contextmanager
 
     echtes_get_db = modul.get_db
@@ -84,8 +82,7 @@ def _kein_echter_review(monkeypatch):
 def _leere_domains():
     yield
     with get_db() as conn:
-        conn.execute("DELETE FROM roaster_domains")
-        conn.execute("DELETE FROM importer_domains")
+        conn.execute("DELETE FROM chocolate_producer_domains")
 
 
 class TestNormalisiereDomain:
@@ -112,41 +109,41 @@ class TestNormalisiereDomain:
         assert len({_normalisiere_domain(v) for v in varianten}) == 1
 
 
-class TestAddRoasterDomains:
+class TestAddChocolateProducerDomains:
     def test_leere_eingabe_wird_abgelehnt(self):
         with pytest.raises(ValueError):
             DomainInput(domains="   ")
 
     def test_einzelne_domain(self):
-        ergebnis = add_roaster_domains(DomainInput(domains="roaster.de"))
+        ergebnis = add_chocolate_producer_domains(DomainInput(domains="producer.de"))
         assert ergebnis["inserted"] == 1
         assert ergebnis["total_received"] == 1
 
     def test_mehrere_zeilen(self):
-        ergebnis = add_roaster_domains(
-            DomainInput(domains="a-roaster.de\nb-roaster.de\nc-roaster.de"))
+        ergebnis = add_chocolate_producer_domains(
+            DomainInput(domains="a-producer.de\nb-producer.de\nc-producer.de"))
         assert ergebnis["inserted"] == 3
 
     def test_leerzeilen_werden_ignoriert(self):
-        ergebnis = add_roaster_domains(DomainInput(domains="a.de\n\n  \nb.de\n"))
+        ergebnis = add_chocolate_producer_domains(DomainInput(domains="a.de\n\n  \nb.de\n"))
         assert ergebnis["total_received"] == 2
         assert ergebnis["inserted"] == 2
 
     def test_ungueltiges_format_wird_gemeldet_nicht_gespeichert(self):
-        ergebnis = add_roaster_domains(DomainInput(domains="kein domain name"))
+        ergebnis = add_chocolate_producer_domains(DomainInput(domains="kein domain name"))
         assert ergebnis["inserted"] == 0
         assert ergebnis["invalid"] == ["kein domain name"]
 
     def test_duplikat_wird_als_duplikat_gemeldet(self):
-        add_roaster_domains(DomainInput(domains="doppelt.de"))
-        ergebnis = add_roaster_domains(DomainInput(domains="doppelt.de"))
+        add_chocolate_producer_domains(DomainInput(domains="doppelt.de"))
+        ergebnis = add_chocolate_producer_domains(DomainInput(domains="doppelt.de"))
         assert ergebnis["inserted"] == 0
         assert ergebnis["duplicates"] == ["doppelt.de"]
 
     def test_www_variante_gilt_als_duplikat(self):
         """F-24: ohne Normalisierung waeren das zwei Zeilen."""
-        add_roaster_domains(DomainInput(domains="einmal.de"))
-        ergebnis = add_roaster_domains(DomainInput(domains="https://www.einmal.de/x"))
+        add_chocolate_producer_domains(DomainInput(domains="einmal.de"))
+        ergebnis = add_chocolate_producer_domains(DomainInput(domains="https://www.einmal.de/x"))
         assert ergebnis["duplicates"] == ["einmal.de"]
 
     def test_echter_datenbankfehler_gilt_NICHT_als_duplikat(self, monkeypatch):
@@ -159,7 +156,7 @@ class TestAddRoasterDomains:
 
         ergebnis = _mit_gestoertem_insert(
             monkeypatch, routes_domain,
-            lambda: routes_domain.add_roaster_domains(DomainInput(domains="gestoert.de")),
+            lambda: routes_domain.add_chocolate_producer_domains(DomainInput(domains="gestoert.de")),
         )
         assert ergebnis["duplicates"] == []
         assert ergebnis["errors"] == ["gestoert.de"]
@@ -170,7 +167,7 @@ class TestAddRoasterDomains:
 
         _mit_gestoertem_insert(
             monkeypatch, routes_domain,
-            lambda: routes_domain.add_roaster_domains(
+            lambda: routes_domain.add_chocolate_producer_domains(
                 DomainInput(domains="protokolliert.de")),
         )
         with get_db() as conn:
@@ -179,39 +176,47 @@ class TestAddRoasterDomains:
             ).fetchone()[0]
         assert treffer >= 1, "Ohne Eintrag im Fehler-Log ist der Ausfall unsichtbar"
 
+    def test_legacy_domains_werden_idempotent_migriert(self):
+        with get_db() as conn:
+            conn.execute("DELETE FROM chocolate_producer_domains")
+            conn.execute("DELETE FROM roaster_domains")
+            conn.execute(
+                "INSERT INTO roaster_domains (id, domain_url, crawled) "
+                "VALUES (9912, 'migration-test.ch', 1)"
+            )
+            _migrate_chocolate_producer_domains(conn)
+            _migrate_chocolate_producer_domains(conn)
+            rows = conn.execute(
+                "SELECT id, domain_url, crawled FROM chocolate_producer_domains"
+            ).fetchall()
+            assert [(row["id"], row["domain_url"], row["crawled"])
+                    for row in rows] == [(9912, "migration-test.ch", 1)]
+            conn.execute("DELETE FROM chocolate_producer_domains WHERE id = 9912")
+            conn.execute("DELETE FROM roaster_domains WHERE id = 9912")
+
 
 class TestListeUndLoeschen:
     def test_liste_ist_anfangs_leer(self):
-        assert list_roaster_domains() == []
+        assert list_chocolate_producer_domains() == []
 
     def test_angelegte_domain_erscheint_in_der_liste(self):
-        add_roaster_domains(DomainInput(domains="sichtbar.de"))
-        assert any(z["domain_url"] == "sichtbar.de" for z in list_roaster_domains())
+        add_chocolate_producer_domains(DomainInput(domains="sichtbar.de"))
+        assert any(z["domain_url"] == "sichtbar.de" for z in list_chocolate_producer_domains())
 
     def test_loeschen_entfernt_die_zeile(self):
-        add_roaster_domains(DomainInput(domains="fluechtig.de"))
-        eintrag = next(z for z in list_roaster_domains()
+        add_chocolate_producer_domains(DomainInput(domains="fluechtig.de"))
+        eintrag = next(z for z in list_chocolate_producer_domains()
                        if z["domain_url"] == "fluechtig.de")
-        delete_roaster_domain(eintrag["id"])
-        assert not any(z["domain_url"] == "fluechtig.de" for z in list_roaster_domains())
+        delete_chocolate_producer_domain(eintrag["id"])
+        assert not any(z["domain_url"] == "fluechtig.de" for z in list_chocolate_producer_domains())
 
 
-class TestImporterDomains:
-    """Dieselbe Logik, zweite Tabelle — genau hier lag der Fehler von F-11."""
+def test_active_domain_api_replaces_roaster_and_importer_routes():
+    from app import app
 
-    def test_anlegen_und_listen(self):
-        ergebnis = add_importer_domains(DomainInput(domains="importeur.de"))
-        assert ergebnis["inserted"] == 1
-        assert any(z["domain_url"] == "importeur.de" for z in list_importer_domains())
-
-    def test_importer_und_roaster_sind_getrennt(self):
-        add_importer_domains(DomainInput(domains="nur-importeur.de"))
-        assert not any(z["domain_url"] == "nur-importeur.de"
-                       for z in list_roaster_domains())
-
-    def test_loeschen(self):
-        add_importer_domains(DomainInput(domains="weg.de"))
-        eintrag = next(z for z in list_importer_domains()
-                       if z["domain_url"] == "weg.de")
-        delete_importer_domain(eintrag["id"])
-        assert not any(z["domain_url"] == "weg.de" for z in list_importer_domains())
+    pfade = set(app.openapi()["paths"])
+    assert "/api/chocolate-producer-domains" in pfade
+    assert "/api/search/chocolate-producer-domains" in pfade
+    assert "/api/roaster-domains" not in pfade
+    assert "/api/importer-domains" not in pfade
+    assert "/api/search/importer-domains" not in pfade
