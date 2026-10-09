@@ -119,14 +119,19 @@ async def extrahiere_direkt(
     # Das Modell antwortet in drei Formen, je nach Seite und Tageslaune:
     #   {"lots": [ ... ]}          der Regelfall
     #   [ {...}, {...} ]           blosse Liste
-    #   {"coffee_name": "..."}     ein einzelnes Lot ohne Huelle
+    #   {"product_type": "..."}   ein einzelnes Cocoa-Lot ohne Huelle
     # Die dritte Form fiel in der ersten Fassung heraus, weil .get("lots")
     # None ergab — ein Lot pro Seite ist aber genau der Fall kleiner
     # Roester mit einer einzigen Partie.
     if isinstance(geparst, dict):
         eintraege = geparst.get("lots")
         if eintraege is None:
-            eintraege = [geparst] if geparst.get("coffee_name") else []
+            eintraege = [geparst] if any(
+                feld in geparst for feld in (
+                    "coffee_name", "origin_country", "price_fob",
+                    "product_type", "bean_source_country", "product_source_country"
+                )
+            ) else []
     else:
         eintraege = geparst
     if isinstance(eintraege, dict):

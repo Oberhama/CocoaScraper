@@ -24,6 +24,7 @@ from llm_species import derive_species
 from llm_validation import detect_ico_numbers
 from lot_validator import validate_lot
 from waehrung import in_usd
+from cocoa_lot_fields import COCOA_LOT_COLUMNS, COCOA_LOT_CONTENT_FIELDS
 # AENDERUNG [25.08.2026]: F-56 — Anreicherung und Dedup liegen jetzt in
 # extract_helpers.py.
 from extract_helpers import (
@@ -80,6 +81,36 @@ def extract_roaster_data():
                     skipped_reasons["no_roaster_name"] = (
                         skipped_reasons.get("no_roaster_name", 0) + 1
                     )
+                    continue
+
+                # AENDERUNG [09.10.2026]: Cocoa-Lots ohne Kaffee-Preisregeln
+                # direkt in clean uebernehmen; ihre Attribute bleiben getrennt.
+                if any(r.get(feld) is not None for feld in COCOA_LOT_CONTENT_FIELDS):
+                    cocoa_werte = {
+                        "raw_id": r["id"],
+                        "roaster_name": r["roaster_name"],
+                        "source_url": r.get("source_url"),
+                        "report_year": r.get("report_year"),
+                        "project_name": r.get("project_name"),
+                        "exporter_name": r.get("exporter_name"),
+                        "certification_id": r.get("certification_id"),
+                        "lot_number": r.get("lot_number"),
+                        **{feld: r.get(feld) for feld in COCOA_LOT_COLUMNS},
+                    }
+                    spalten = tuple(cocoa_werte)
+                    platzhalter = ", ".join("?" for _ in spalten)
+                    cur = conn.execute(
+                        f"INSERT OR IGNORE INTO roaster_lot_clean "
+                        f"({', '.join(spalten)}) VALUES ({platzhalter})",
+                        tuple(cocoa_werte[feld] for feld in spalten),
+                    )
+                    if cur.rowcount:
+                        extracted += 1
+                    else:
+                        skipped += 1
+                        skipped_reasons["duplicate_raw_id"] = (
+                            skipped_reasons.get("duplicate_raw_id", 0) + 1
+                        )
                     continue
 
                 # AENDERUNG [25.08.2026]: F-09 — URL-Gate ersatzlos entfernt,

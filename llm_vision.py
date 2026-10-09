@@ -2,8 +2,8 @@
 Author: rahn
 Datum: 08.03.2026
 Version: 1.1
-Beschreibung: Vision-basierte Extraktion fuer Kaffee-Lot-Daten (PNG-Tabellen,
-              gescannte PDFs) ueber LiteLLM Vision-Modelle.
+Beschreibung: Vision-basierte Cocoa-Extraktion und Kaffee-Gap-Fill fuer
+              PNG-Tabellen und gescannte PDFs ueber LiteLLM Vision-Modelle.
 """
 
 import asyncio
@@ -18,11 +18,8 @@ import litellm
 from helpers import _extract_year_from_url, log_error, log_audit
 from text_utils import _parse_json_lenient
 from lot_persistence import vereinige_lots
-from llm_validation import (
-    seitenjahr_aus_huelle,
-    CoffeeLot,
-    lot_model_to_dict,
-)
+from llm_validation import CoffeeLot, lot_model_to_dict, seitenjahr_aus_huelle
+from llm_cocoa_models import CocoaLot, cocoa_lot_model_to_dict
 from provider_routing import litellm_argumente
 from llm_config import (
     _get_active_model,
@@ -31,6 +28,9 @@ from llm_config import (
     VISION_MAX_TOTAL_IMAGE_BYTES,
     VISION_TRIGGER_LOT_THRESHOLD,
     EXTRACTION_INSTRUCTION,
+    COFFEE_GAP_FILL_INSTRUCTION,
+    VISION_INSTRUCTION,
+    COFFEE_VISION_INSTRUCTION,
     LLAMA_CLOUD_API_KEY,
     PDF_TEXT_MAX_CHARS,
 )
@@ -69,6 +69,7 @@ async def _try_vision_extraction(
     roaster_name: str,
     text_lot_count: int,
     link_score: int = 0,
+    use_cocoa: bool = True,
 ) -> list[dict]:
     """Extract lots from images/screenshots via vision LLM.
     Strategy A: Embedded data images → vision LLM.
@@ -196,10 +197,15 @@ async def _try_vision_extraction(
         return []
 
     # Call vision LLM
-    vision_lots_raw = await _call_vision_llm(image_data_uris, url, context)
+    lot_cls = CocoaLot if use_cocoa else CoffeeLot
+    instruction = VISION_INSTRUCTION if use_cocoa else COFFEE_VISION_INSTRUCTION
+    vision_lots_raw = await _call_vision_llm(
+        image_data_uris, url, context, lot_cls=lot_cls, instruction=instruction
+    )
 
     # Convert to lot dicts
-    lots = [lot_model_to_dict(lot, url, roaster_name) for lot in vision_lots_raw]
+    converter = cocoa_lot_model_to_dict if use_cocoa else lot_model_to_dict
+    lots = [converter(lot, url, roaster_name) for lot in vision_lots_raw]
 
     log_audit(
         "vision_extraction",
@@ -223,6 +229,9 @@ async def _extract_lots_from_text(
     roaster_name: str,
     max_chars: int | None = None,
     modell: str | None = None,
+    # AENDERUNG [09.10.2026]: Gap-Fill kann sein bestehendes Coffee-Schema
+    # ausdruecklich waehlen; neue Cocoa-Crawls bleiben die Vorgabe.
+    use_cocoa: bool = True,
 ) -> list[dict]:
     """Send raw text (from PDF) to text LLM for lot extraction."""
     # AENDERUNG 05.05.2026: max_chars-Parameter eingebaut (Default aus PDF_TEXT_MAX_CHARS env)
@@ -241,7 +250,8 @@ async def _extract_lots_from_text(
                 messages=[
                     {
                         "role": "user",
-                        "content": EXTRACTION_INSTRUCTION
+                        "content": (EXTRACTION_INSTRUCTION if use_cocoa
+                                    else COFFEE_GAP_FILL_INSTRUCTION)
                         + "\n\n---\n\n"
                         + text[:cap],
                     }
@@ -268,8 +278,10 @@ async def _extract_lots_from_text(
             if not isinstance(item, dict):
                 continue
             try:
-                lot = CoffeeLot.model_validate(item)
-                lots.append(lot_model_to_dict(lot, url, roaster_name, page_year=seitenjahr))
+                lot_cls = CocoaLot if use_cocoa else CoffeeLot
+                converter = cocoa_lot_model_to_dict if use_cocoa else lot_model_to_dict
+                lot = lot_cls.model_validate(item)
+                lots.append(converter(lot, url, roaster_name, page_year=seitenjahr))
             except Exception:
                 pass
         logger.info(f"[Vision/PDF] Text LLM extracted {len(lots)} lots from {url}")
@@ -292,6 +304,7 @@ async def _extract_lots_from_pdf_vision(
     pdf_url: str,
     roaster_name: str,
     modell: str | None = None,
+    use_cocoa: bool = True,
 ) -> list[dict]:
     """PDF lot extraction: Stage 1 pdfplumber → Stage 2 LlamaParse → Stage 3 Vision LLM.
 
@@ -358,7 +371,9 @@ async def _extract_lots_from_pdf_vision(
         logger.info(
             f"[Vision/PDF] Stage 1: {len(text_content)} chars extrahiert, Text-LLM aufrufen"
         )
-        text_lots = await _extract_lots_from_text(text_content, pdf_url, roaster_name, modell=modell)
+        text_lots = await _extract_lots_from_text(
+            text_content, pdf_url, roaster_name, modell=modell, use_cocoa=use_cocoa
+        )
         if len(text_lots) >= MIN_TEXT_LOTS_THRESHOLD:
             logger.info(f"[Vision/PDF] Stage 1 ausreichend: {len(text_lots)} Lots")
             return text_lots
@@ -379,7 +394,8 @@ async def _extract_lots_from_pdf_vision(
             llamaparse_text = "\n".join(d.text for d in documents)
             if llamaparse_text.strip():
                 llamaparse_lots = await _extract_lots_from_text(
-                    llamaparse_text, pdf_url, roaster_name, modell=modell
+                    llamaparse_text, pdf_url, roaster_name,
+                    modell=modell, use_cocoa=use_cocoa,
                 )
                 logger.info(
                     f"[Vision/PDF] Stage 2 LlamaParse: {len(llamaparse_lots)} Lots extrahiert"
@@ -470,9 +486,14 @@ async def _extract_lots_from_pdf_vision(
     if jahr:
         context += f", Report year: {jahr}"
 
-    vision_lots = await _call_vision_llm(image_data_uris, pdf_url, context)
+    lot_cls = CocoaLot if use_cocoa else CoffeeLot
+    instruction = VISION_INSTRUCTION if use_cocoa else COFFEE_VISION_INSTRUCTION
+    converter = cocoa_lot_model_to_dict if use_cocoa else lot_model_to_dict
+    vision_lots = await _call_vision_llm(
+        image_data_uris, pdf_url, context, lot_cls=lot_cls, instruction=instruction
+    )
     vision_lot_dicts = [
-        lot_model_to_dict(lot, pdf_url, roaster_name) for lot in vision_lots
+        converter(lot, pdf_url, roaster_name) for lot in vision_lots
     ]
 
     log_audit(

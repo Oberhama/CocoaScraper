@@ -1,20 +1,20 @@
-# CSCTS — Coffee Supply Chain Traceability System
+# CSCTS — Cocoa Supply Chain Traceability System
 
-A web-based tool for discovering, crawling, and analyzing coffee roaster transparency reports to track supply chain data (FOB prices, origins, volumes, ICO numbers).
+A web-based tool for discovering Swiss chocolate producers and collecting cocoa supply-chain data from their websites and reports.
 
 ## Overview
 
-CSCTS automates the collection of coffee sourcing data from specialty roasters worldwide. It uses a multi-stage pipeline:
+CSCTS automates the collection of cocoa sourcing data from Swiss chocolate producers. It uses a multi-stage pipeline:
 
-1. **Search** — Discover roaster domains via Brave Search and Exa APIs
-2. **Crawl** — Extract lot data from roaster websites via LLM-based extraction (Crawl4AI + LiteLLM/OpenRouter)
-3. **Clean** — Normalize country names, validate FOB prices, deduplicate lots
+1. **Search** — Discover chocolate-producer domains via Brave Search and Exa APIs
+2. **Crawl** — Extract cocoa supplier and origin data from company websites and reports (Crawl4AI + LiteLLM/OpenRouter)
+3. **Clean** — Normalize and deduplicate structured cocoa-source records
 4. **Analyze** — Explore data through an interactive web dashboard
 
 ## Architecture
 
 ```
-[Brave / Exa Search] → [domain DB] → [Crawl4AI + LLM] → [roaster_lot_raw] → [Clean Pipeline] → [roaster_lot_clean]
+[Brave / Exa Search] → [chocolate producer domains] → [Crawl4AI + LLM] → [roaster_lot_raw] → [Clean Pipeline] → [roaster_lot_clean]
                                               │
                                         Playwright-based crawling
                                         (JS rendering, dynamic pages)
@@ -23,7 +23,7 @@ CSCTS automates the collection of coffee sourcing data from specialty roasters w
                                         (provider-agnostic LLM calls)
                                               │
                                         Pydantic schema extraction
-                                        (CoffeeLot structured JSON)
+                                        (CocoaLot structured JSON)
 ```
 
 ## Tech Stack

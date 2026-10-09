@@ -14,6 +14,7 @@ Beschreibung: Hilfsfunktionen der Extraktion — Anreicherung unvollstaendiger
 
 import logging
 
+from cocoa_lot_fields import COCOA_LOT_CONTENT_FIELDS
 from lookup_data import KNOWN_PROCESSING_METHODS, normalize_processing_key
 from text_utils import normalisiere_lotname
 
@@ -94,28 +95,52 @@ def _semantic_dedup_clean(conn) -> int:
     mehrere "Blend washed" verschiedener Kooperativen). Jetzt: gemeinsamer
     Namensschluessel aus text_utils und der Preis im Schluessel.
     """
+    # AENDERUNG [09.10.2026]: Cocoa wird anhand seiner eigenen Quellenfelder
+    # gruppiert; leere Kaffee-Felder duerfen verschiedene Cocoa-Lieferanten
+    # nicht faelschlich zu einem Lot zusammenziehen.
     gruppen: dict[tuple, list[tuple[int, int | None, int]]] = {}
-    for zeile in conn.execute(
-        """
-        SELECT id, raw_id, roaster_name, coffee_name, origin_country,
-               report_year, price_fob,
-               (CASE WHEN variety IS NOT NULL THEN 1 ELSE 0 END
-              + CASE WHEN processing_method IS NOT NULL THEN 1 ELSE 0 END
-              + CASE WHEN producer IS NOT NULL THEN 1 ELSE 0 END
-              + CASE WHEN volume_kg IS NOT NULL THEN 1 ELSE 0 END
-              + CASE WHEN price_fob IS NOT NULL THEN 1 ELSE 0 END
-              + CASE WHEN region IS NOT NULL OR region_cooperative IS NOT NULL THEN 1 ELSE 0 END
-              + CASE WHEN cooperative IS NOT NULL THEN 1 ELSE 0 END
-              + CASE WHEN ico_number IS NOT NULL THEN 1 ELSE 0 END
-               ) AS richness
-        FROM roaster_lot_clean
-        """
-    ).fetchall():
-        (clean_id, raw_id, roaster, name, land, jahr, preis, richness) = tuple(zeile)
-        schluessel = (
-            roaster or "", normalisiere_lotname(name), land or "", jahr or 0,
-            round(preis, 2) if preis is not None else None,
-        )
+    for zeile in conn.execute("SELECT * FROM roaster_lot_clean").fetchall():
+        clean_id, raw_id = zeile["id"], zeile["raw_id"]
+        roaster = zeile["roaster_name"]
+        cocoa = any(zeile[feld] is not None for feld in COCOA_LOT_CONTENT_FIELDS)
+        if cocoa:
+            schluessel = (
+                "cocoa",
+                roaster or "",
+                *(zeile[feld] for feld in COCOA_LOT_CONTENT_FIELDS),
+                zeile["report_year"],
+                zeile["project_name"],
+                zeile["lot_number"],
+                zeile["exporter_name"],
+            )
+            richness = sum(
+                zeile[feld] is not None for feld in COCOA_LOT_CONTENT_FIELDS
+            ) + sum(
+                zeile[feld] is not None
+                for feld in ("report_year", "project_name", "lot_number", "exporter_name")
+            )
+        else:
+            name, land, jahr, preis = (
+                zeile["coffee_name"], zeile["origin_country"],
+                zeile["report_year"], zeile["price_fob"],
+            )
+            schluessel = (
+                "coffee",
+                roaster or "",
+                normalisiere_lotname(name),
+                land or "",
+                jahr or 0,
+                round(preis, 2) if preis is not None else None,
+            )
+            richness = sum(
+                zeile[feld] is not None
+                for feld in (
+                    "variety", "processing_method", "producer", "volume_kg",
+                    "price_fob", "cooperative", "ico_number",
+                )
+            ) + int(
+                zeile["region"] is not None or zeile["region_cooperative"] is not None
+            )
         gruppen.setdefault(schluessel, []).append((clean_id, raw_id, richness))
 
     deleted = 0

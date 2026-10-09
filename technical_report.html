@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Manuel Oberhänsli">
+
+<title>Application of AI Webscraping for Studying Cacao Supply Chains</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+  margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="technical_report_files/libs/clipboard/clipboard.min.js"></script>
+<script src="technical_report_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="technical_report_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="technical_report_files/libs/quarto-html/popper.min.js"></script>
+<script src="technical_report_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="technical_report_files/libs/quarto-html/anchor.min.js"></script>
+<link href="technical_report_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="technical_report_files/libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="technical_report_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="technical_report_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="technical_report_files/libs/bootstrap/bootstrap-215b371544c282197b31c8aa00ce3677.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+
+
+</head>
+
+<body class="quarto-light">
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul class="collapse">
+  <li><a href="#technical-report" id="toc-technical-report" class="nav-link active" data-scroll-target="#technical-report"><span class="header-section-number">1</span> Technical Report</a></li>
+  <li><a href="#introduction" id="toc-introduction" class="nav-link" data-scroll-target="#introduction"><span class="header-section-number">2</span> Introduction</a>
+  <ul class="collapse">
+  <li><a href="#cacao-supply-chain-structure" id="toc-cacao-supply-chain-structure" class="nav-link" data-scroll-target="#cacao-supply-chain-structure"><span class="header-section-number">2.1</span> Cacao Supply Chain Structure</a></li>
+  <li><a href="#environmental-impact-of-cocoa-plantations" id="toc-environmental-impact-of-cocoa-plantations" class="nav-link" data-scroll-target="#environmental-impact-of-cocoa-plantations"><span class="header-section-number">2.2</span> Environmental impact of Cocoa plantations</a></li>
+  <li><a href="#cacao-product-labels-and-specifications" id="toc-cacao-product-labels-and-specifications" class="nav-link" data-scroll-target="#cacao-product-labels-and-specifications"><span class="header-section-number">2.3</span> Cacao product labels and specifications</a></li>
+  <li><a href="#research-questions" id="toc-research-questions" class="nav-link" data-scroll-target="#research-questions"><span class="header-section-number">2.4</span> Research questions</a></li>
+  </ul></li>
+  <li><a href="#methodology" id="toc-methodology" class="nav-link" data-scroll-target="#methodology"><span class="header-section-number">3</span> Methodology</a>
+  <ul class="collapse">
+  <li><a href="#attributes" id="toc-attributes" class="nav-link" data-scroll-target="#attributes"><span class="header-section-number">3.1</span> Attributes</a></li>
+  <li><a href="#ai-webscraping" id="toc-ai-webscraping" class="nav-link" data-scroll-target="#ai-webscraping"><span class="header-section-number">3.2</span> AI Webscraping</a></li>
+  <li><a href="#model-evaluation" id="toc-model-evaluation" class="nav-link" data-scroll-target="#model-evaluation"><span class="header-section-number">3.3</span> Model evaluation</a></li>
+  </ul></li>
+  <li><a href="#results" id="toc-results" class="nav-link" data-scroll-target="#results"><span class="header-section-number">4</span> Results</a></li>
+  <li><a href="#discussion" id="toc-discussion" class="nav-link" data-scroll-target="#discussion"><span class="header-section-number">5</span> Discussion</a></li>
+  <li><a href="#conclusions" id="toc-conclusions" class="nav-link" data-scroll-target="#conclusions"><span class="header-section-number">6</span> Conclusions</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references"><span class="header-section-number">7</span> References</a></li>
+  </ul>
+</nav>
+</div>
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Application of AI Webscraping for Studying Cacao Supply Chains</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Manuel Oberhänsli </p>
+          </div>
+  </div>
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="technical-report" class="level1" data-number="1">
+<h1 data-number="1"><span class="header-section-number">1</span> Technical Report</h1>
+<p><strong>Course:</strong> PWRG2<br>
+<strong>Semester:</strong> HS 2026<br>
+<strong>Research Group:</strong> Geoinformatics<br>
+<strong>Programme:</strong> MSc Environmental and Natural Resources<br>
+<strong>Institution:</strong> Zürich University of Applied Sciences, ZHAW</p>
+</section>
+<section id="introduction" class="level1" data-number="2">
+<h1 data-number="2"><span class="header-section-number">2</span> Introduction</h1>
+<p>Companies and their products have a significant influence on the environment through decisions made along their supply chains and production processes. In the broader context of sustainable development, reliable information about companies, products, and their supply chains is therefore essential. However, such information is often difficult to access, unstructured, incomplete, or not publicly available. Traditionally, information is collected through internet research and company reports, a process that can be highly time-consuming and requires substantial manual effort.</p>
+<p>Comprehensive and high-quality supply chain data are particularly important for life cycle assessments, which depend on detailed information about the origin and production of materials. With the increasing availability of artificial intelligence (AI), AI-based web scraping offers new possibilities for collecting and structuring such information in a more automated way. These methods have the potential to reduce the effort required while providing more comprehensive datasets. However, the technology is still relatively new, and there is limited experience regarding the quality, reliability, and reproducibility of the information it produces.</p>
+<p>This study investigates the use of AI-based web scraping to obtain detailed information on the cocoa supply chains of Swiss chocolate manufacturers. The main questions are which manufacturers source cocoa from which origins and, where possible, what environmentally relevant characteristics can be identified regarding cocoa production. The methodology is based on an existing approach developed for coffee supply chains and is adapted where necessary to the specific characteristics of cocoa. In addition to applying AI-based web scraping, a central aim of the study is to evaluate the quality of the resulting data by comparing repeated applications of the same models, different AI models, and the generated information with the underlying sources.</p>
+<section id="cacao-supply-chain-structure" class="level2" data-number="2.1">
+<h2 data-number="2.1" class="anchored" data-anchor-id="cacao-supply-chain-structure"><span class="header-section-number">2.1</span> Cacao Supply Chain Structure</h2>
+<p>Cocoa is primarily cultivated in Latin America, West Africa, Southeast Asia, and Oceania. The processing of cocoa begins with the cultivation and harvesting of the cocoa fruit. After harvesting, the cocoa beans are removed from the pods and, together with the surrounding pulp, undergo fermentation. The beans are then dried, usually on or near the farm. These fermented and dried cocoa beans represent the main form in which cocoa is traded internationally.</p>
+<p>Further processing can take place at different locations and by different actors along the supply chain. The dried beans may first be cleaned and sorted and are subsequently roasted, broken, and dehulled to produce cocoa nibs. The nibs are ground into cocoa mass, which can be further processed into cocoa butter and cocoa press cake. The press cake can subsequently be ground into cocoa powder. Alternatively, cocoa mass can be combined with ingredients such as sugar and additional cocoa butter and undergo mixing, refining, and conching to produce chocolate. The final chocolate is then tempered, moulded, and packaged as a consumer product.</p>
+<p>The supply chain between cocoa farmers and chocolate manufacturers can vary considerably. Farmers generally carry out cultivation, harvesting, removal of the beans from the pods, fermentation, and drying themselves. From there, cocoa may pass through several intermediary stages before reaching a chocolate manufacturer. Local cooperatives can collect cocoa from multiple farmers, perform quality checks, aggregate the beans, and organize sales and, in some cases, logistics. Traders and aggregators may consolidate larger quantities from different producers, conduct further quality control, and prepare cocoa for export. International traders can then handle larger volumes and organize international transport and trade.</p>
+<p>Further processing may be carried out by specialized cocoa processors. Depending on the supply chain, these companies may produce and trade products such as cleaned or roasted cocoa beans, cocoa nibs, cocoa mass, cocoa butter, cocoa press cake, cocoa powder, or chocolate mass. These intermediate products can themselves be traded and used as inputs by other companies further along the supply chain.</p>
+<p>Chocolate manufacturers ultimately produce chocolate products that are sold to consumers, ranging from large industrial manufacturers such as Nestlé, Lindt &amp; Sprüngli, and Delica to small local chocolatiers. The extent to which manufacturers carry out the processing themselves differs substantially. <strong>Bean-to-bar manufacturers</strong> process cocoa beans themselves and may source beans directly from farmers or cooperatives, whereas other manufacturers purchase already processed cocoa products such as cocoa mass, cocoa butter, cocoa powder, or chocolate mass and only perform selected processing steps themselves.</p>
+<p>Consequently, there is no single standard cocoa supply chain. A relatively short supply chain may connect a farmer or cooperative directly with a small bean-to-bar manufacturer, while an industrial supply chain can involve several intermediaries, traders, processors, and international transport stages before cocoa reaches the chocolate manufacturer. The same intermediate cocoa products can also enter different supply chains at different stages, making the origin of the cocoa used in a final chocolate product potentially difficult to trace.</p>
+</section>
+<section id="environmental-impact-of-cocoa-plantations" class="level2" data-number="2.2">
+<h2 data-number="2.2" class="anchored" data-anchor-id="environmental-impact-of-cocoa-plantations"><span class="header-section-number">2.2</span> Environmental impact of Cocoa plantations</h2>
+<p>— ADD JUSTIFICATION FOR WHY FRUIT PRODUCTION MATTERS MOST —</p>
+<p>Cocoa plantations can either replace natural ecosystems or retain some of their functions, depending especially on whether forests are cleared, how intensively farms are managed, and how much shade-tree diversity remains.</p>
+<p><strong>Potential harms and examples</strong></p>
+<ul>
+<li><p><strong>Deforestation and habitat loss:</strong> Expanding farms into forests removes native vegetation and fragments habitat. Conversion to full-sun cocoa in Côte d’Ivoire was associated with losses of native plant diversity and species richness; a review reports substantial forest loss linked to cocoa expansion in West Africa. <span class="citation" data-cites="tondoh_ecological_2015">(<a href="#ref-tondoh_ecological_2015" role="doc-biblioref">Tondoh et al., 2015</a>)</span></p></li>
+<li><p><strong>Lower biodiversity under intensive management:</strong> Simplified, unshaded plantations generally support fewer forest plants than shaded farms or remnant forest. Shade does not make a cocoa farm equivalent to natural forest, however: one Ghana study recorded many shade-tree species but still found low diversity relative to comparable systems. <span class="citation" data-cites="tondoh_ecological_2015 dawoe_shade_2016">(<a href="#ref-dawoe_shade_2016" role="doc-biblioref">Dawoe et al., 2016</a>; <a href="#ref-tondoh_ecological_2015" role="doc-biblioref">Tondoh et al., 2015</a>)</span></p></li>
+<li><p><strong>Soil degradation and erosion risk:</strong> Forest conversion and intensive cultivation can deplete soil organic carbon and nutrients and reduce soil quality; the severity depends on site and management <span class="citation" data-cites="tondoh_ecological_2015">(<a href="#ref-tondoh_ecological_2015" role="doc-biblioref">Tondoh et al., 2015</a>)</span>.</p></li>
+<li><p><strong>Pesticide pollution:</strong> Chemical pest and disease control can contaminate soils and water and create ecotoxicity risks. An assessment in Côte d’Ivoire detected pesticide residues across the sampled sites and in cocoa, soils, and water matrices.</p></li>
+<li><p><strong>Climate emissions:</strong> Clearing forests releases carbon and removes carbon-storing trees. In a Côte d’Ivoire farm assessment, deforestation was a major contributor to cocoa-related greenhouse-gas emissions <span class="citation" data-cites="vervuurt_modelling_2022">(<a href="#ref-vervuurt_modelling_2022" role="doc-biblioref">Vervuurt et al., 2022</a>)</span>.</p></li>
+</ul>
+<p><strong>Potential benefits—mainly in well-managed shaded systems</strong></p>
+<ul>
+<li><p><strong>Carbon storage and climate mitigation:</strong> Retaining shade trees stores carbon above ground; Ghana cocoa landscapes in one study held, on average, more carbon in shade trees than in cocoa trees <span class="citation" data-cites="dawoe_shade_2016">(<a href="#ref-dawoe_shade_2016" role="doc-biblioref">Dawoe et al., 2016</a>)</span>.</p></li>
+<li><p><strong>More habitat and farm diversity:</strong> A mix of shade, fruit, and other useful trees can support more varied farm structure and products, and can help maintain some ecological functions compared with simplified plantations. This is a benefit relative to less-shaded farms <span class="citation" data-cites="tschora_co-benefits_2020">(<a href="#ref-tschora_co-benefits_2020" role="doc-biblioref">Tschora &amp; Cherubini, 2020</a>)</span>.</p></li>
+<li><p><strong>Resilience and soil-related benefits:</strong> Agroforestry can help with climate adaptation and soil fertility, while tree products may diversify farm outputs; outcomes depend on tree composition and how the farm is managed <span class="citation" data-cites="tschora_co-benefits_2020">(<a href="#ref-tschora_co-benefits_2020" role="doc-biblioref">Tschora &amp; Cherubini, 2020</a>)</span>.</p></li>
+</ul>
+</section>
+<section id="cacao-product-labels-and-specifications" class="level2" data-number="2.3">
+<h2 data-number="2.3" class="anchored" data-anchor-id="cacao-product-labels-and-specifications"><span class="header-section-number">2.3</span> Cacao product labels and specifications</h2>
+<p>Chapter for explaining the following labels (and maybe more if they come up)</p>
+<ul>
+<li><p>Fairtrade</p></li>
+<li><p>Rainforest Alliance (or UTZ)</p></li>
+<li><p>EU Organic</p></li>
+<li><p>Swiss Bio</p></li>
+<li><p>Demeter</p></li>
+<li><p>Natureland</p></li>
+<li><p>ISO 34101</p></li>
+<li><p>Fair for Life</p></li>
+<li><p>FSC</p></li>
+<li><p>Company specific Labels an Sustainability Programs</p></li>
+</ul>
+</section>
+<section id="research-questions" class="level2" data-number="2.4">
+<h2 data-number="2.4" class="anchored" data-anchor-id="research-questions"><span class="header-section-number">2.4</span> Research questions</h2>
+<p>This study investigates the application of AI-based web scraping for collecting and structuring information on the cocoa supply chains of Swiss chocolate manufacturers. The first research question addresses how AI can be implemented to identify relevant supply-chain information, including cocoa origins, intermediate products, production practices, certifications, and environmental characteristics. The second research question examines the reliability and reproducibility of the data generated by AI-based web scraping by comparing repeated extractions, different AI models, and the generated information with the underlying sources.</p>
+<p>The study therefore addresses the following research questions:</p>
+<ol type="1">
+<li><p><strong>How can AI-based web scraping be implemented to collect and structure information on the cocoa supply chains of Swiss chocolate manufacturers?</strong></p></li>
+<li><p><strong>How reliable and reproducible is the information generated by AI-based web scraping?</strong></p></li>
+</ol>
+</section>
+</section>
+<section id="methodology" class="level1" data-number="3">
+<h1 data-number="3"><span class="header-section-number">3</span> Methodology</h1>
+<section id="attributes" class="level2" data-number="3.1">
+<h2 data-number="3.1" class="anchored" data-anchor-id="attributes"><span class="header-section-number">3.1</span> Attributes</h2>
+<p>The table of the target data in this research should contain one data point for each single direct source of cocoa products per consumer-chocolate producing Swiss company. For each entry there should be the following attributes:</p>
+<ul>
+<li><p>id (number)</p></li>
+<li><p>company (text)</p></li>
+<li><p>product_type (list: cocoa pods, fermented cocoa beans, dried cocoa beans, roasted cocoa beans, cocoa nibs, cocoa mass/paste/liquor, cocoa cake, cocoa powder, cocoa butter, chocolate, other)</p></li>
+<li><p>product_source_type (list: farmer, cooperative, trader, processor, other)</p></li>
+<li><p>product_price_fob</p></li>
+<li><p>product_price_currency</p></li>
+<li><p>product_volume_kg</p></li>
+<li><p>cocoa_variety</p></li>
+<li><p>product_source_country (text)</p></li>
+<li><p>product_source_region (text)</p></li>
+<li><p>quantity (number in kg per year)</p></li>
+<li><p>bean_source_world_region (list: Latinamerica, Africa, Asia, Oceania)</p></li>
+<li><p>bean_source_country (text)</p></li>
+<li><p>bean_source_region (text)</p></li>
+<li><p>bean_source_village (text)</p></li>
+<li><p>bean_source_farm (text)</p></li>
+<li><p>bean_sort (text)</p></li>
+<li><p>label_Fairtrade (bin)</p></li>
+<li><p>label_Rainforest_Alliance_UTZ (bin)</p></li>
+<li><p>label_EU_Organic (bin)</p></li>
+<li><p>label_Swiss_Bio (bin)</p></li>
+<li><p>label_Demeter (bin)</p></li>
+<li><p>label_Natureland (bin)</p></li>
+<li><p>label_ISO_34101 (bin)</p></li>
+<li><p>label_Fair_for_Life (bin)</p></li>
+<li><p>label_FSC (bin)</p></li>
+<li><p>label_company_specific (text)</p></li>
+<li><p>source_of_information_type (list: company report, company website, other report, other website)</p></li>
+<li><p>source of information (text)</p></li>
+<li><p>project_name (text)</p></li>
+<li><p>lot_number (text)</p></li>
+<li><p>exporter_name (text)</p></li>
+<li><p>report_year (year of the report or sourcing data)</p></li>
+</ul>
+</section>
+<section id="ai-webscraping" class="level2" data-number="3.2">
+<h2 data-number="3.2" class="anchored" data-anchor-id="ai-webscraping"><span class="header-section-number">3.2</span> AI Webscraping</h2>
+<p>The workflow adapts an existing AI-based web-scraping method for coffee supply chains to cocoa. It searches eligible company websites for sourcing information, extracts records from relevant pages and reports with a language model, and stores the results as structured data. The extraction schema follows the attributes defined above and keeps the direct supplier’s location separate from the origin of the cocoa beans. It also retains project, lot, exporter, certification, and report-year metadata for traceability and matching.</p>
+<p>The crawler processes page text and can use images and PDF reports as additional sources. PDFs are first processed for machine-readable text; image-based extraction is used when the text does not yield sufficient records. The same cocoa schema is used across these extraction routes. Unknown values are left empty rather than inferred, and certification labels are recorded only when the source links them to a supplier or product.</p>
+<p>Extracted records are saved in a raw data table with their source URL and source type. Country names and currencies are normalized where possible, and repeated records from the same source are merged or deduplicated. Cocoa records are then copied to the clean table without applying coffee-specific price, volume, or completeness rules. The source reference remains available for subsequent manual verification.</p>
+<section id="chocolate-producer-domain-identification" class="level3">
+<h3 class="anchored" data-anchor-id="chocolate-producer-domain-identification">Chocolate producer domain identification</h3>
+<p>Candidate domains are discovered through Brave Search and Exa using predefined queries in German, English, French, and Italian, or a user-supplied query. The searches target Swiss manufacturers of consumer chocolate and information about cocoa sourcing and supply-chain transparency. Results are reduced to unique, valid domains; blocked domains are excluded and previously stored domains are flagged. An LLM reviewer assesses each candidate based on the website title, metadata, and a short text sample. A domain is approved when it represents a Swiss manufacturer or brand owner of finished consumer chocolate products; evidence of cocoa sourcing is not required at this screening stage. Review decisions can be corrected manually.</p>
+</section>
+</section>
+<section id="model-evaluation" class="level2" data-number="3.3">
+<h2 data-number="3.3" class="anchored" data-anchor-id="model-evaluation"><span class="header-section-number">3.3</span> Model evaluation</h2>
+<section id="data-deviation-in-same-model-repetition" class="level3">
+<h3 class="anchored" data-anchor-id="data-deviation-in-same-model-repetition">data deviation in same model repetition</h3>
+<p>group the 150 generated data by process model and AI model (10 tables each) and find average deviation from mean between each of the data point.</p>
+</section>
+<section id="data-comparison-between-different-models" class="level3">
+<h3 class="anchored" data-anchor-id="data-comparison-between-different-models">data comparison between different models</h3>
+<p>…</p>
+</section>
+<section id="manual-data-validation" class="level3">
+<h3 class="anchored" data-anchor-id="manual-data-validation">manual data validation</h3>
+<p>for each process model average the results. verify some data points manually. quantify diversion.</p>
+</section>
+</section>
+</section>
+<section id="results" class="level1" data-number="4">
+<h1 data-number="4"><span class="header-section-number">4</span> Results</h1>
+<p>overall methodology suitability</p>
+<p>best process model</p>
+<p>best AI model</p>
+</section>
+<section id="discussion" class="level1" data-number="5">
+<h1 data-number="5"><span class="header-section-number">5</span> Discussion</h1>
+<p>The results indicate …</p>
+</section>
+<section id="conclusions" class="level1" data-number="6">
+<h1 data-number="6"><span class="header-section-number">6</span> Conclusions</h1>
+<p>The main conclusions of this analysis are …</p>
+</section>
+<section id="references" class="level1 unnumbered" data-number="7">
+
+
+</section>
+
+<div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" role="doc-bibliography" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">7 References</h2><div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" data-line-spacing="2" role="list">
+<div id="ref-dawoe_shade_2016" class="csl-entry" role="listitem">
+Dawoe, E., Asante, W., Acheampong, E., &amp; Bosu, P. (2016). Shade tree diversity and aboveground carbon stocks in theobroma cacao agroforestry systems: Implications for <span>REDD</span>+ implementation in a west african cacao landscape. <em>Carbon Balance and Management</em>, <em>11</em>(1), 17. <a href="https://doi.org/10.1186/s13021-016-0061-x">https://doi.org/10.1186/s13021-016-0061-x</a>
+</div>
+<div id="ref-tondoh_ecological_2015" class="csl-entry" role="listitem">
+Tondoh, J. E., Kouamé, F. N., Martinez Guéi, A., Sey, B., Wowo Koné, A., &amp; Gnessougou, N. (2015). Ecological changes induced by full-sun cocoa farming in côte d’ivoire. <em>Global Ecology and Conservation</em>, <em>3</em>, 575–595. <a href="https://doi.org/10.1016/j.gecco.2015.02.007">https://doi.org/10.1016/j.gecco.2015.02.007</a>
+</div>
+<div id="ref-tschora_co-benefits_2020" class="csl-entry" role="listitem">
+Tschora, H., &amp; Cherubini, F. (2020). Co-benefits and trade-offs of agroforestry for climate change mitigation and other sustainability goals in west africa. <em>Global Ecology and Conservation</em>, <em>22</em>, e00919. <a href="https://doi.org/10.1016/j.gecco.2020.e00919">https://doi.org/10.1016/j.gecco.2020.e00919</a>
+</div>
+<div id="ref-vervuurt_modelling_2022" class="csl-entry" role="listitem">
+Vervuurt, W., Slingerland, M. A., Pronk, A. A., &amp; Van Bussel, L. G. J. (2022). Modelling greenhouse gas emissions of cacao production in the republic of côte d’ivoire. <em>Agroforestry Systems</em>, <em>96</em>(2), 417–434. <a href="https://doi.org/10.1007/s10457-022-00729-8">https://doi.org/10.1007/s10457-022-00729-8</a>
+</div>
+</div></section></div></main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

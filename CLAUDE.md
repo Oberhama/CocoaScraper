@@ -54,6 +54,8 @@ Siehe auch `AGENTS.md` fuer Verhaltens- und Kommunikationsregeln.
 - **lookup_data.py** — statische Daten: DOMAIN_BLOCKLIST, COUNTRY_MAP, OPENROUTER_MODELS
 - **product_filter.py** — erkennt Nicht-Kaffee-Artikel (Geraete, Abos, Probierpakete)
 - **lot_persistence.py** — dedup_lots, save_lots (roaster_lot_raw)
+- **cocoa_lot_fields.py** — gemeinsame Cocoa-Spalten fuer Schema, Migration,
+  Persistenz und Clean-Uebernahme
 - **lot_validator.py** — regelbasierte Plausibilitaetsvalidierung (validation_flags)
 - **fingerprint_matching.py** — 7-Signal-Matching-Engine mit Boost-Regeln (F-10/F-11)
 - **fingerprint_mapping.py** — Exporter-Mapping, REGION_TO_COUNTRY, Zertifikats-Abgleich
@@ -94,6 +96,8 @@ Siehe auch `AGENTS.md` fuer Verhaltens- und Kommunikationsregeln.
 - **llm_config.py** — LLM-Konfiguration, Extraction-Strategien, Modell-Auswahl
 - **litellm_quiet.py** — daempft eine folgenlose LiteLLM-Fehlmeldung (Cold-Storage-Logging zieht den Proxy-Server nach)
 - **llm_validation.py** — Pydantic-Schemas (CoffeeLot), ICO-Detection, lot_model_to_dict
+- **llm_cocoa_models.py** — CocoaLot-Schema und Umwandlung fuer die
+  Schokoladenhersteller-Crawlstrecke; Matching-/Berichtsfelder bleiben erhalten
 - **llm_lookups.py** — ICO-Formate, Sorten, Aufbereitungen, Siebgroessen, Regionen
 - **llm_field_checks.py** — Feld-Erkennung + Cross-Validierung vertauschter Felder
 - **llm_species.py** — Varietaet→Art-Ableitung (Arabica/Robusta/Liberica)
@@ -140,6 +144,7 @@ llm_vision, llm_crawl_errors, llm_direktextraktion,
 llm_crawl_parsing ← llm_crawl
 llm_crawl ← scraper_links ← llm_scraper ← scraper_lauf
 llm_crawl ← llm_importer (← llm_importer_models) ← importer_lauf
+helpers, llm_validation ← llm_cocoa_models ← llm_config, llm_crawl, llm_vision
 verarbeitungsergebnis ← llm_crawl, llm_scraper, scraper_lauf, lot_persistence,
                         trade_persistence, llm_exporter_sources
 helpers ← trade_models ← trade_matching (← fingerprint_mapping) ← trade_persistence

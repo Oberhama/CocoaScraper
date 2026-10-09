@@ -142,8 +142,11 @@ async def _parse_crawl_result(
     def _is_lot_item(d: dict) -> bool:
         """Check if dict looks like an individual lot (Roaster or Importer)."""
         # lot_number hinzugefuegt fuer Importer-Erkennung
-        return any(k in d for k in ("coffee_name", "origin_country", "price_fob",
-                                    "region_cooperative", "volume_kg", "lot_number"))
+        return any(k in d for k in (
+            "coffee_name", "origin_country", "price_fob", "region_cooperative",
+            "volume_kg", "lot_number", "product_type", "bean_source_country",
+            "product_source_country",
+        ))
 
     if isinstance(parsed, list):
         all_lots_raw = []
@@ -230,6 +233,7 @@ async def _parse_crawl_result(
             roaster_name=entity_name,
             text_lot_count=len(lots),
             link_score=link_score,
+            use_cocoa=vision_lot_mapper is None,
         )
         # AENDERUNG [19.09.2026]: BH-07 — die Bilderkennung liefert immer das
         # Roaster-Format. Fuer Importer wandelt vision_lot_mapper es um,

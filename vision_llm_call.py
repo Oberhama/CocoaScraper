@@ -19,11 +19,14 @@ import litellm
 
 from helpers import log_error
 from text_utils import _parse_json_lenient
-from llm_validation import CoffeeLot, seitenjahr_aus_huelle
+from llm_cocoa_models import CocoaLot
+from llm_validation import CoffeeLot
+from llm_validation import seitenjahr_aus_huelle
 from llm_crawl_errors import _ist_modell_unbrauchbar, _ist_voruebergehender_fehler
 from provider_routing import litellm_argumente
 from llm_config import (
     VISION_INSTRUCTION,
+    COFFEE_VISION_INSTRUCTION,
     _get_vision_fallback_models,
     _get_vision_model,
 )
@@ -67,14 +70,14 @@ class _ModellUnbrauchbar(Exception):
     """Dieses Modell kann die Anfrage nicht bedienen — naechstes versuchen."""
 
 
-def _antwort_zu_lots(raw, url: str) -> list[CoffeeLot]:
+def _antwort_zu_lots(raw, url: str, lot_cls=CocoaLot) -> list:
     """Wertet die Modellantwort aus; Lots ohne eigenes Jahr erben das der Huelle."""
     parsed = _parse_json_lenient(raw, url)
     if parsed is None:
         return []
     # AENDERUNG [19.09.2026]: BH-18 — das Jahr der Huelle vor dem
     # Auspacken sichern und an Lots ohne eigenes Jahr weitergeben.
-    # Die Aufrufer bekommen CoffeeLot-Objekte; ohne diesen Schritt
+    # Die Aufrufer bekommen validierte Lot-Objekte; ohne diesen Schritt
     # ging das Jahr hier verloren.
     seitenjahr = seitenjahr_aus_huelle(parsed)
     # Accept both {"lots": [...]} and direct [...]
@@ -83,12 +86,12 @@ def _antwort_zu_lots(raw, url: str) -> list[CoffeeLot]:
     if not isinstance(parsed, list):
         parsed = [parsed]
 
-    lots: list[CoffeeLot] = []
+    lots = []
     for item in parsed:
         if not isinstance(item, dict):
             continue
         try:
-            lot = CoffeeLot.model_validate(item)
+            lot = lot_cls.model_validate(item)
             if lot.report_year is None and seitenjahr is not None:
                 lot.report_year = seitenjahr
             lots.append(lot)
@@ -97,7 +100,9 @@ def _antwort_zu_lots(raw, url: str) -> list[CoffeeLot]:
     return lots
 
 
-async def _frage_modell(modell: str, content_blocks: list[dict], url: str) -> list[CoffeeLot]:
+async def _frage_modell(
+    modell: str, content_blocks: list[dict], url: str, lot_cls=CocoaLot
+) -> list:
     """Ein Modell, mit Wiederholung bei voruebergehenden Anbieterfehlern.
 
     Raises:
@@ -137,7 +142,7 @@ async def _frage_modell(modell: str, content_blocks: list[dict], url: str) -> li
                 log_error("llm_vision", "vision_abgeschnitten",
                           f"Antwort von {modell} an der Tokengrenze abgeschnitten — "
                           "Tabelle vermutlich unvollstaendig", url)
-            return _antwort_zu_lots(wahl.message.content, url)
+            return _antwort_zu_lots(wahl.message.content, url, lot_cls)
 
         except asyncio.TimeoutError as e:
             letzter_fehler = e
@@ -172,7 +177,9 @@ async def _call_vision_llm(
     image_data_uris: list[str],
     url: str,
     context_text: str = "",
-) -> list[CoffeeLot]:
+    lot_cls=CocoaLot,
+    instruction: str | None = None,
+) -> list:
     """Send base64-encoded images to vision LLM for lot extraction.
 
     AENDERUNG [19.09.2026]: BH-32 des Fix-Plans vom 19.09.2026 — Modellwechsel.
@@ -186,7 +193,10 @@ async def _call_vision_llm(
     modelle = [haupt, *[m for m in _get_vision_fallback_models() if m != haupt]]
 
     # Multimodal message: text instruction + images
-    content_blocks: list[dict] = [{"type": "text", "text": VISION_INSTRUCTION}]
+    content_blocks: list[dict] = [{
+        "type": "text",
+        "text": instruction or VISION_INSTRUCTION,
+    }]
     if context_text:
         content_blocks.append({"type": "text", "text": f"Page context: {context_text}"})
     for uri in image_data_uris:
@@ -199,7 +209,7 @@ async def _call_vision_llm(
 
     for index, modell in enumerate(modelle):
         try:
-            lots = await _frage_modell(modell, content_blocks, url)
+            lots = await _frage_modell(modell, content_blocks, url, lot_cls)
         except _ModellUnbrauchbar as exc:
             log_error("llm_vision", "vision_modell_unbrauchbar", f"{modell}: {exc}"[:300], url)
             if index + 1 < len(modelle):
@@ -212,6 +222,3 @@ async def _call_vision_llm(
         )
         return lots
     return []
-
-
-

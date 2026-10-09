@@ -20,10 +20,26 @@ from db_migrations_trade import (
     _trade_source_ucda_migration,
     _trade_species_migration,
 )
+from cocoa_lot_fields import COCOA_LOT_COLUMN_TYPES
 
 
 def run_migrations(conn):
     """Fuehrt alle additiven Schema-Migrationen auf einer offenen Connection aus."""
+    # AENDERUNG [09.10.2026]: Cocoa-Lieferkettenfelder additiv in bestehende
+    # Kaffee-Datenbanken aufnehmen, ohne vorhandene Lot-Daten umzuschreiben.
+    for table in ("roaster_lot_raw", "roaster_lot_clean"):
+        cols = {
+            row[1] for row in conn.execute(f"PRAGMA table_info({table})").fetchall()
+        }
+        for name, column_type in COCOA_LOT_COLUMN_TYPES:
+            if name not in cols:
+                conn.execute(
+                    f"ALTER TABLE {table} ADD COLUMN {name} {column_type}"
+                )
+                logging.getLogger(__name__).info(
+                    "Migration: Added cocoa column '%s' to %s", name, table
+                )
+
     # ── Schema migrations ──
     # ALTER TABLE ADD COLUMN for existing tables that predate newer fields.
     # CREATE TABLE IF NOT EXISTS won't add new columns to already-existing tables.

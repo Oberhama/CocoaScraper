@@ -114,7 +114,15 @@ The table of the target data in this research should contain one data point for 
 
 - product_type (list: cocoa pods, fermented cocoa beans, dried cocoa beans, roasted cocoa beans, cocoa nibs, cocoa mass/paste/liquor, cocoa cake, cocoa powder, cocoa butter, chocolate, other)
 
-- product_source_type (list: farmer, cooperative, trader, processor)
+- product_source_type (list: farmer, cooperative, trader, processor, other)
+
+- product_price_fob
+
+- product_price_currency
+
+- product_volume_kg
+
+- cocoa_variety
 
 - product_source_country (text)
 
@@ -158,32 +166,25 @@ The table of the target data in this research should contain one data point for 
 
 - source of information (text)
 
+- project_name (text)
+
+- lot_number (text)
+
+- exporter_name (text)
+
+- report_year (year of the report or sourcing data)
+
 ## AI Webscraping
 
-Based on previously implemented methodology on coffee supply chains.
+The workflow adapts an existing AI-based web-scraping method for coffee supply chains to cocoa. It searches eligible company websites for sourcing information, extracts records from relevant pages and reports with a language model, and stores the results as structured data. The extraction schema follows the attributes defined above and keeps the direct supplier's location separate from the origin of the cocoa beans. It also retains project, lot, exporter, certification, and report-year metadata for traceability and matching.
 
-Settle on 3 process models and 5 AI models to run each of them 10 times with:
+The crawler processes page text and can use images and PDF reports as additional sources. PDFs are first processed for machine-readable text; image-based extraction is used when the text does not yield sufficient records. The same cocoa schema is used across these extraction routes. Unknown values are left empty rather than inferred, and certification labels are recorded only when the source links them to a supplier or product.
 
-3 process models \* 5 AI models \* 10 runs = 150 data tables
+Extracted records are saved in a raw data table with their source URL and source type. Country names and currencies are normalized where possible, and repeated records from the same source are merged or deduplicated. Cocoa records are then copied to the clean table without applying coffee-specific price, volume, or completeness rules. The source reference remains available for subsequent manual verification.
 
-AI Process models (play around, settle on 3 process models). example of one:
+### Chocolate producer domain identification
 
-1.  Gather Websites
-2.  Keep only the ones with relevant information
-3.  extract information
-4.  check for duplicate data
-5.  normalize data
-6.  Assemble data
-7.  check??
-8.  ...
-
-Try 5 AI models, for example:
-
-1.  OpenAI
-2.  Claude
-3.  Gemini
-4.  Grok
-5.  Deepseek
+Candidate domains are discovered through Brave Search and Exa using predefined queries in German, English, French, and Italian, or a user-supplied query. The searches target Swiss manufacturers of consumer chocolate and information about cocoa sourcing and supply-chain transparency. Results are reduced to unique, valid domains; blocked domains are excluded and previously stored domains are flagged. An LLM reviewer assesses each candidate based on the website title, metadata, and a short text sample. A domain is approved when it represents a Swiss manufacturer or brand owner of finished consumer chocolate products; evidence of cocoa sourcing is not required at this screening stage. Review decisions can be corrected manually.
 
 ## Model evaluation
 

@@ -28,9 +28,9 @@ async function loadExplorerData() {
         // AENDERUNG 31.03.2026: region + cooperative als separate Spalten
         // AENDERUNG 04.05.2026: source_url statt source_type (Quelle = echte Webseite)
         'roaster-clean': { url: '/api/lots/roaster/clean', title: 'Roaster Lots (Clean)',
-            cols: ['id','roaster_name','coffee_name','origin_country','region','cooperative','variety','species','processing_method','producer','volume_kg','price_fob','ico_number','report_year','source_url','cultivation_system','organic_status','altitude_masl'] },
+            cols: ['id','company','product_type','product_source_type','product_price_fob','product_price_currency','product_volume_kg','cocoa_variety','product_source_country','product_source_region','quantity','bean_source_world_region','bean_source_country','bean_source_region','bean_source_village','bean_source_farm','bean_sort','label_Fairtrade','label_Rainforest_Alliance_UTZ','label_EU_Organic','label_Swiss_Bio','label_Demeter','label_Natureland','label_ISO_34101','label_Fair_for_Life','label_FSC','label_company_specific','source_of_information_type','source_of_information','project_name','lot_number','exporter_name','report_year','roaster_name','coffee_name','origin_country','region','cooperative','variety','species','processing_method','producer','volume_kg','price_fob','ico_number','source_url','cultivation_system','organic_status','altitude_masl'] },
         'roaster-raw': { url: '/api/lots/roaster/raw', title: 'Roaster Lots (Raw)',
-            cols: ['id','roaster_name','origin_country','region','cooperative','variety','species','processing_method','producer','volume_sacks','volume_kg','price_fob','source_url','ico_number','report_year','processed','cultivation_system','organic_status','altitude_masl'] },
+            cols: ['id','company','product_type','product_source_type','product_price_fob','product_price_currency','product_volume_kg','cocoa_variety','product_source_country','product_source_region','quantity','bean_source_world_region','bean_source_country','bean_source_region','bean_source_village','bean_source_farm','bean_sort','label_Fairtrade','label_Rainforest_Alliance_UTZ','label_EU_Organic','label_Swiss_Bio','label_Demeter','label_Natureland','label_ISO_34101','label_Fair_for_Life','label_FSC','label_company_specific','source_of_information_type','source_of_information','project_name','lot_number','exporter_name','report_year','roaster_name','origin_country','region','cooperative','variety','species','processing_method','producer','volume_sacks','volume_kg','price_fob','source_type','source_url','ico_number','processed','cultivation_system','organic_status','altitude_masl'] },
         'importer-clean': { url: '/api/lots/importer/clean', title: 'Importer Lots (Clean)',
             cols: ['id','importer_name','coffee_name','lot_number','origin','region','cooperative','warehouse_location','volume_kg','ico_number','source_url','organic_status','altitude_masl'] },
         'importer-raw': { url: '/api/lots/importer/raw', title: 'Importer Lots (Raw)',
@@ -86,12 +86,17 @@ function _renderExplorerCell(td, col, val) {
     } else if (col === 'volume_kg' && val != null) {
         td.style.fontFamily = "'JetBrains Mono', monospace";
         td.textContent = Number(val).toLocaleString('de-DE');
+    } else if (['product_price_fob','product_volume_kg','quantity'].includes(col) && val != null) {
+        td.style.fontFamily = "'JetBrains Mono', monospace";
+        td.textContent = Number(val).toLocaleString('de-DE');
     } else if (col === 'price_fob' && val != null) {
         td.style.fontFamily = "'JetBrains Mono', monospace";
         td.textContent = '$' + Number(val).toFixed(2);
     } else if (col === 'altitude_masl' && val != null) {
         td.style.fontFamily = "'JetBrains Mono', monospace";
         td.textContent = Number(val).toLocaleString('de-DE') + ' m';
+    } else if (col.indexOf('label_') === 0 && val != null) {
+        td.textContent = val ? 'Ja' : 'Nein';
     } else {
         td.textContent = val != null ? String(val) : '';
     }
@@ -119,6 +124,19 @@ function renderExplorerPage() {
 
     var colLabels = {
         id: 'ID', roaster_name: 'Roaster', importer_name: 'Importer', coffee_name: 'Kaffee',
+        company: 'Company', product_type: 'Product type', product_source_type: 'Source type',
+        product_price_fob: 'FOB price', product_price_currency: 'Currency',
+        product_volume_kg: 'Product volume (kg)', cocoa_variety: 'Cocoa variety',
+        product_source_country: 'Supplier country', product_source_region: 'Supplier region',
+        quantity: 'Annual quantity (kg)', bean_source_world_region: 'Bean world region',
+        bean_source_country: 'Bean country', bean_source_region: 'Bean region',
+        bean_source_village: 'Bean village', bean_source_farm: 'Bean farm', bean_sort: 'Bean sort',
+        label_Fairtrade: 'Fairtrade', label_Rainforest_Alliance_UTZ: 'Rainforest Alliance / UTZ',
+        label_EU_Organic: 'EU Organic', label_Swiss_Bio: 'Swiss Bio', label_Demeter: 'Demeter',
+        label_Natureland: 'Natureland', label_ISO_34101: 'ISO 34101',
+        label_Fair_for_Life: 'Fair for Life', label_FSC: 'FSC',
+        label_company_specific: 'Other company label',
+        source_of_information_type: 'Source type', source_of_information: 'Source information',
         origin_country: 'Herkunft', origin: 'Herkunft',
         region: 'Region', cooperative: 'Kooperative', region_cooperative: 'Region/Coop',
         volume_kg: 'Menge (kg)', volume_sacks: 'Saecke', price_fob: 'Preis FOB',

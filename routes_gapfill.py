@@ -49,9 +49,11 @@ from llm_config import (
     _get_fallback_models,
     _build_extraction_strategy,
     _build_crawl_config,
+    COFFEE_GAP_FILL_INSTRUCTION,
 )
 from llm_crawl import _crawl_single_page
 from llm_vision import _extract_lots_from_pdf_vision
+from llm_validation import CoffeeLot, CoffeeLotList, lot_model_to_dict
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -68,6 +70,11 @@ _PRIORITY_FIELDS = (
     "altitude_masl", "price_fob", "volume_kg",
 )
 
+
+def _coffee_vision_lot(lot: dict, _entity_name: str) -> dict:
+    return lot
+
+
 # Whitelist der Felder die Gap-Fill befuellen darf (SQL-Injection-Schutz)
 
 # AENDERUNG [19.09.2026]: BH-15 des Fix-Plans vom 19.09.2026 — gemeinsame
@@ -79,6 +86,9 @@ _PRIORITY_FIELDS = (
 # Enthaelt zugleich den BH-14-Filter gegen abgelehnte Domains.
 _KANDIDATEN_BASIS = (
     "source_url IS NOT NULL "
+    # AENDERUNG [09.10.2026]: Dieses Gap-Fill ergaenzt Kaffee-Felder; Cocoa-
+    # Lots werden nicht als Kandidaten gezaehlt, bis Cocoa-Gap-Fill existiert.
+    "AND company IS NULL "
     f"AND {NICHT_ABGELEHNT_ROESTER} "
     "AND id NOT IN (SELECT raw_id FROM roaster_lot_clean WHERE raw_id IS NOT NULL)"
 )
@@ -145,7 +155,7 @@ def _count_candidates(min_missing: int) -> tuple[int, int, dict[str, int]]:
     with get_db() as conn:
         total = conn.execute(
             "SELECT COUNT(*) FROM roaster_lot_raw WHERE source_url IS NOT NULL"
-            f" AND {NICHT_ABGELEHNT_ROESTER}"
+            f" AND company IS NULL AND {NICHT_ABGELEHNT_ROESTER}"
         ).fetchone()[0]
         for field in _PRIORITY_FIELDS:
             cnt = conn.execute(
@@ -244,7 +254,12 @@ def _run_gapfill_thread(job_id: str, min_missing: int) -> None:
         # erfolgloser, obwohl das Modell durchaus geliefert hat.
         gesamt_ergebnis = Verarbeitungsergebnis()
 
-        strategy = _build_extraction_strategy(model=model)
+        coffee_schema = CoffeeLotList.model_json_schema()
+        strategy = _build_extraction_strategy(
+            model=model,
+            schema=coffee_schema,
+            instruction=COFFEE_GAP_FILL_INSTRUCTION,
+        )
         crawl_config = _build_crawl_config(strategy)
 
         async def _run_crawls() -> None:
@@ -267,7 +282,7 @@ def _run_gapfill_thread(job_id: str, min_missing: int) -> None:
                         if _url_path_is_pdf(url):
                             logger.info("Gap-Fill: PDF-URL erkannt, nutze PDF-Extraktion: %s", url)
                             extracted_lots = await _extract_lots_from_pdf_vision(
-                                url, "gap-fill", modell=model
+                                url, "gap-fill", modell=model, use_cocoa=False
                             )
                         else:
                             extracted_lots, _, _, _ = await _crawl_single_page(
@@ -276,6 +291,12 @@ def _run_gapfill_thread(job_id: str, min_missing: int) -> None:
                                 config=crawl_config,
                                 entity_name="gap-fill",
                                 fallback_models=fallback_models,
+                                lot_cls=CoffeeLot,
+                                list_cls=CoffeeLotList,
+                                lot_converter=lot_model_to_dict,
+                                extraction_schema=coffee_schema,
+                                extraction_instruction=COFFEE_GAP_FILL_INSTRUCTION,
+                                vision_lot_mapper=_coffee_vision_lot,
                                 modell=model,
                             )
                     except Exception as e:

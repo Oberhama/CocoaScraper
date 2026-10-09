@@ -23,9 +23,8 @@ from crawl4ai import (
 from constants import DEFAULT_LLM_MODEL, FREMDINHALT_HINWEIS
 from database import get_db
 from helpers import OPENROUTER_MODELS
-from llm_validation import CoffeeLotList
+from llm_cocoa_models import CocoaLotList
 # AENDERUNG [25.08.2026]: F-15 — Preisgrenzen kommen aus lot_validator (SSOT)
-from lot_validator import PRICE_MAX, PRICE_MIN
 from provider_routing import loese_modell_auf
 # AENDERUNG [25.08.2026]: LiteLLM begleitet jeden Modellaufruf mit einem
 # folgenlosen Traceback (Cold-Storage-Logging zieht den Proxy-Server nach).
@@ -244,116 +243,96 @@ MAX_MODEL_RETRIES = 3
 # AENDERUNG [19.09.2026]: BH-21 — Text- und Bild-Prompt verlangen jetzt die
 # Waehrung (price_currency) statt "EUR as-is, conversion later"; die
 # Umrechnung gab es nie. Umgerechnet wird bei der Uebernahme nach clean.
-EXTRACTION_INSTRUCTION = """Analyze this web page and extract coffee lot data. Return valid JSON.
+EXTRACTION_INSTRUCTION = """Analyze this web page for cocoa supply-chain data from a Swiss
+consumer-chocolate producer. Return valid JSON matching the supplied schema.
 
-Look for: Transparency reports, sourcing tables, FOB price lists, green coffee
-offering lists, and any structured data about coffee purchases or sourcing.
+Extract one record for each direct source of cocoa products. Use only information
+explicitly present in the source; use null when a value is unknown. Do not treat
+retail products, navigation text, or general company-wide claims as supplier records.
 
-For each lot, extract: coffee name, origin country, region, cooperative,
-variety, processing method, producer, FOB price (USD/kg), volume, ICO number,
-and the REPORT YEAR.
+FIELD MAPPING:
+- product_type: use only cocoa pods, fermented cocoa beans, dried cocoa beans,
+  roasted cocoa beans, cocoa nibs, cocoa mass/paste/liquor, cocoa cake,
+  cocoa powder, cocoa butter, chocolate, or other.
+- product_source_type describes the direct supplier (farmer, cooperative,
+  trader, processor, or other), not the bean's country of origin.
+- product_source_country/region describe where that supplier is located.
+- bean_source_world_region, bean_source_country, bean_source_region,
+  bean_source_village, and bean_source_farm describe where the cocoa beans
+  were grown. Do not infer a farm or village from a broader region.
+- bean_source_world_region must be Latinamerica, Africa, Asia, or Oceania.
+- cocoa_variety is the cocoa cultivar. bean_sort is the bean grade or sort as
+  named by the source; do not confuse either with product_type.
+- product_price_fob and product_price_currency are the stated FOB amount and
+  currency. Do not convert currencies or infer an unstated unit.
+- product_volume_kg is the product volume attributed to this source.
+  quantity is an explicitly reported annual quantity in kg. Keep them separate
+  and do not copy one into the other.
+- Set a certification label to true only when the source links it to this
+  supplier or product. Use false only when the source explicitly says it is
+  absent; otherwise use null. Put other named labels in label_company_specific.
+- source_of_information_type must be company report, company website,
+  other report, or other website. source_of_information identifies the page
+  or document.
 
-REPORT YEAR is IMPORTANT for monitoring:
-- Look for the year in page titles, headings, URLs, or table headers
-  (e.g. "Transparency Report 2023", "Sourcing Data 2024", "/2023/")
-- Set report_year on EACH lot if identifiable (e.g. 2023, 2024)
-- Also set the top-level report_year on the CoffeeLotList if the whole page
-  belongs to one year
-- If a page has data from multiple years, set report_year per lot accordingly
-- If no year is identifiable, leave report_year as null
-
-FIELD MAPPING — READ CAREFULLY:
-- "Variety", "Cultivar", "Sorte", "Variedad" columns → variety field
-  (e.g. "Bourbon", "Caturra", "SL28", "Geisha", "Typica", "Heirloom")
-- "Process", "Processing", "Aufbereitung", "Proceso" columns → processing_method field
-  (e.g. "Washed", "Natural", "Honey", "Anaerobic", "Pulped Natural")
-- "Producer", "Farmer", "Farm Owner", "Produzent" columns → producer field
-  ONLY person names or farm/company names (e.g. "Marysabel Caballero", "Finca El Injerto", "Gilberto Barahona")
-  Geographic locations (Nyeri, Santa Barbara, Huila, Jimma) are REGIONS, not producers!
-- "Region", "Department", "Area", "Zone" → region (geographic area, NOT producer, NOT cooperative)
-  (e.g. "Santa Barbara", "Nyeri", "Huila", "Jimma", "Sidamo", "Yirgacheffe")
-- "Coop", "Cooperative", "Washing Station", "Farmer Group", "FCS", "Mill" → cooperative
-  (e.g. "Coocentral", "COMSA", "Othaya FCS", "Dumerso Washing Station")
-- "ICO", "ICO Mark", "ICO Number" columns → ico_number field
-  (format: XX/XXXX/XXXXX or alphanumeric codes like 16CM0017)
-- Do NOT put variety names (Bourbon, Caturra, SL28 etc.) into ico_number or processing_method
-- Do NOT put processing methods (Washed, Natural, Honey etc.) into variety
-- Do NOT put screen grades (AA, AB, PB) into variety — those are grades, not varieties
-- Do NOT put auction lot numbers or volume numbers into ico_number
-- Do NOT put geographic regions/departments into producer — those go in region
-- If a column header is unclear, check if the values look like variety names, processing methods, or ICO codes
-
-ADDITIONAL TRACEABILITY FIELDS (extract if present):
-- "Project"/"Projekt"/"Lot Name"/"Reference" → project_name (internal project or lot designation)
-- "Lot#"/"Lot No."/"Lot Number"/"Losnummer"/"Lote" → lot_number
-  (the lot identifier as printed, e.g. "Lot 42", "L-2024-118". NOT the ICO mark,
-  NOT the coffee name, NOT a volume)
-- "Exporter"/"Supplier"/"Exporteur"/"Lieferant" → exporter_name (the export company, e.g. "NKG Stockler", "Volcafe")
-- "Cert"/"Certification"/"FLO-ID"/"RA Cert"/"Fairtrade ID" → certification_id (Fairtrade FLO-ID or Rainforest Alliance cert number)
-
-CULTIVATION & FARMING FIELDS (extract if present):
-- "Cultivation"/"Anbau"/"Anbausystem"/"Farming System"/"Growing Method" → cultivation_system
-  (e.g. "Agroforestry", "Shade Grown", "Monoculture", "Conventional", "Forest Coffee")
-  NOT a processing method (Washed, Natural, Honey) — those go in processing_method!
-- "Organic"/"Bio"/"Zertifizierung"/"Certification Status" → organic_status
-  (e.g. "Organic", "Conventional", "Biodynamic", "Regenerative", "In Conversion")
-  NOT a Fairtrade FLO-ID or RA cert number — those go in certification_id!
-- "Altitude"/"Hoehe"/"Elevation"/"masl"/"m.ue.M."/"Anbauhoehe" → altitude_masl
-  (numeric, meters above sea level. Convert ranges to midpoint: "1400-1700m" → 1550.
-  Convert feet to meters: divide by 3.281. Do NOT put in volume_kg or price_fob!)
-
-CRITICAL RULES:
-- Set has_lot_data=false if the page does NOT contain real lot data
-- Retail prices ($15+ per 250g bag) are NOT FOB prices — ignore them
-- Processing methods (washed, natural, honey) go in processing_method, NOT variety or coffee_name
-- Navigation menus and footer text are NOT regions or coffee names
-- FOB prices are typically between ${PRICE_MIN:.2f} and ${PRICE_MAX:.2f} per kg
-- Only extract data that is actually present as structured lot information
-- If prices are listed per pound (lb), convert to per kg (multiply by 2.2046)
-- Do NOT convert currencies: keep the printed amount and set price_currency
-  (USD, EUR, GBP, CHF ...) exactly as the page shows it
-- Country names should be in English (e.g. "Ethiopia" not "Aethiopien")
-
-VOLUME EXTRACTION:
-- Volume is often listed in bags/sacks (60-70 kg each) or total kg in sourcing tables
-- If only bags/sacks are listed, set volume_sacks. If only kg, set volume_kg.
-- Some reports list weight per container (e.g. "37,500 kg" or "1 container" = ~19,200 kg)
-- Look for patterns like "X bags", "X sacks", "X kg", "X kilos", "X sacos"
-- Do NOT confuse bag weight (e.g. "250g bag" retail) with sourcing volume
+TRACEABILITY AND REPORT FIELDS:
+- Extract project_name, lot_number, and exporter_name when stated.
+- report_year is the year of the sourcing data or report, not the current year.
+  Look in titles, headings, table labels, and URLs. Set it per record when years
+  differ; otherwise it may also be set at the list level.
+- Set has_lot_data=false when the page contains no cocoa supplier/source data.
+- Do not invent missing values or interpret a general sourcing policy as a
+  specific supplier relationship.
 """
-
-EXTRACTION_INSTRUCTION = EXTRACTION_INSTRUCTION.replace(
-    "{PRICE_MIN:.2f}", f"{PRICE_MIN:.2f}"
-).replace("{PRICE_MAX:.2f}", f"{PRICE_MAX:.2f}")
 # AENDERUNG [19.09.2026]: BH-05 — Fremdinhalt als Daten kennzeichnen
 EXTRACTION_INSTRUCTION = f"{EXTRACTION_INSTRUCTION}\n{FREMDINHALT_HINWEIS}\n"
 
-VISION_INSTRUCTION = """Extract ALL coffee lot data from this image. Return JSON: {"lots":[...]}
-Each lot: {"coffee_name":"x","origin_country":"x","region":"x","cooperative":"x","variety":"x","processing_method":"x","producer":"x","price_fob":5.5,"price_currency":"USD","volume_kg":1200,"volume_sacks":20,"ico_number":"x","report_year":2024,"project_name":"x","lot_number":"x","exporter_name":"x","certification_id":"x","cultivation_system":"x","organic_status":"x","altitude_masl":1800}
-IMPORTANT:
-- "variety" = cultivar name (Bourbon, Caturra, SL28, Geisha, Typica, Heirloom etc.) NOT screen grades (AA, PB)
-  ALSO numeric codes like 74110, 74112, 74158 are Ethiopian JARC variety codes — put them in "variety", NOT in volume!
-- "processing_method" = how the coffee was processed (Washed, Natural, Honey, Anaerobic etc.)
-- "producer" = farmer or farm owner PERSON/COMPANY name ONLY (e.g. "Gilberto Barahona")
-- "region" = geographic location/region/department (e.g. "Nyeri", "Santa Barbara", "Huila")
-- "cooperative" = cooperative, washing station, or farmer group (e.g. "Coocentral", "Othaya FCS")
-- "origin_country" = country name in English. Match each lot to its correct country from the table structure.
-  Pital/Huila = Colombia. Santa Barbara = Honduras. Usulutan = El Salvador. Nyeri = Kenya.
-- Do NOT put regions (Nyeri, Jimma, Santa Barbara) in producer — those go in region!
-- "ico_number" = ONLY ICO marks (XX/XXXX/XXXXX format). Do NOT put variety names in ico_number!
-- "lot_number" = lot identifier as printed ("Lot 42", "L-2024-118"). NOT the ICO mark!
-- Do NOT put processing methods (Washed, Natural) in variety!
-- "cultivation_system" = farming method (Agroforestry, Shade Grown, Forest Coffee). NOT processing!
-- "organic_status" = organic classification (Organic, Conventional, Biodynamic). NOT a cert number!
-- "altitude_masl" = altitude in meters (numeric). Ranges→midpoint: 1400-1700→1550. Feet÷3.281.
-Use null for missing fields. Omit null fields to save space.
-price_fob = FOB price per kg as printed; price_currency = its currency (USD, EUR, ...), never convert currencies. Convert per lb by *2.2046. volume_sacks: 1 sack~60-70kg.
-Extract ONLY visible data. Countries in English. If no lot data visible: {"lots":[]}
-RETAIL RULE: Shop product listings (roasted coffee bags such as 250g/500g/1kg with
-shop prices, subscriptions, gift sets, equipment) are NOT lots — return {"lots":[]}
-for them. Only extract green-coffee lots from sourcing/transparency tables or reports."""
+COFFEE_GAP_FILL_INSTRUCTION = f"""Extract coffee sourcing lots from this page and return
+valid JSON matching the supplied CoffeeLotList schema. Preserve distinct lots and
+extract only stated values. Keep coffee name, origin country, region, cooperative,
+producer, variety, processing method, price and currency, volume, ICO number,
+report year, project name, lot number, exporter, certification, cultivation
+system, organic status, and altitude in their matching fields. Do not infer
+missing values or treat retail products as sourcing lots.
+{FREMDINHALT_HINWEIS}
+"""
+
+VISION_INSTRUCTION = """Extract cocoa supplier records visible in these images. Return JSON:
+{"lots":[{"company":null,"product_type":null,"product_source_type":null,
+"product_price_fob":null,"product_price_currency":null,"product_volume_kg":null,
+"cocoa_variety":null,"product_source_country":null,"product_source_region":null,
+"quantity":null,"bean_source_world_region":null,"bean_source_country":null,
+"bean_source_region":null,"bean_source_village":null,"bean_source_farm":null,
+"bean_sort":null,"label_Fairtrade":null,"label_Rainforest_Alliance_UTZ":null,
+"label_EU_Organic":null,"label_Swiss_Bio":null,"label_Demeter":null,
+"label_Natureland":null,"label_ISO_34101":null,"label_Fair_for_Life":null,
+"label_FSC":null,"label_company_specific":null,
+"source_of_information_type":null,"source_of_information":null,
+"project_name":null,"lot_number":null,"exporter_name":null,"report_year":null}]}
+Use null for unknown values. Keep direct supplier location separate from bean origin.
+Do not infer farms, prices, quantities, or certifications. Keep annual quantity and
+product volume separate, and keep the reported currency and amount unchanged.
+Extract only information visible in the image. Retail products, gift sets, and shop
+prices are not supplier records; return {"lots":[]} when no sourcing data is visible."""
+
+# AENDERUNG [09.10.2026]: Die Importer-Bilderkennung bleibt beim Kaffee-Schema.
+COFFEE_VISION_INSTRUCTION = """Extract coffee lots visible in these images. Return JSON:
+{"lots":[{"coffee_name":null,"origin_country":null,"region":null,
+"cooperative":null,"variety":null,"processing_method":null,"producer":null,
+"price_fob":null,"price_currency":null,"volume_kg":null,"volume_sacks":null,
+"ico_number":null,"report_year":null,"project_name":null,"lot_number":null,
+"exporter_name":null,"certification_id":null,"cultivation_system":null,
+"organic_status":null,"altitude_masl":null}]}
+Use null for unknown values. Keep country, region, cooperative, producer,
+variety, processing method, and ICO number distinct. Preserve price currency;
+do not convert it. Extract only visible sourcing data. Shop products, subscriptions,
+gift sets, and equipment are not coffee lots; return {"lots":[]} if no sourcing data
+is visible."""
 # AENDERUNG [19.09.2026]: BH-05 — Fremdinhalt als Daten kennzeichnen
 VISION_INSTRUCTION = f"{VISION_INSTRUCTION}\n{FREMDINHALT_HINWEIS}"
+COFFEE_VISION_INSTRUCTION = (
+    f"{COFFEE_VISION_INSTRUCTION}\n{FREMDINHALT_HINWEIS}"
+)
 
 
 # ── Crawl4AI config builders ────────────────────────────────────────────────
@@ -396,12 +375,12 @@ def _build_extraction_strategy(
 
     Args:
         model: Explicit model ID. If None, uses the active/default model.
-        schema: JSON schema dict. Default: CoffeeLotList schema (Roaster).
+        schema: JSON schema dict. Default: CocoaLotList schema (Roaster).
         instruction: Extraction prompt. Default: EXTRACTION_INSTRUCTION (Roaster).
     """
     return LLMExtractionStrategy(
         llm_config=_build_llm_config(model),
-        schema=schema or CoffeeLotList.model_json_schema(),
+        schema=schema or CocoaLotList.model_json_schema(),
         extraction_type="schema",
         instruction=instruction or EXTRACTION_INSTRUCTION,
         chunk_token_threshold=5000,  # Was 2000 — bigger chunks keep prices+lots in same context

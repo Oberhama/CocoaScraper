@@ -81,6 +81,17 @@ def test_pdf_textpfad_uebernimmt_das_seitenjahr(monkeypatch):
     assert [lot.get("report_year") for lot in lots] == [2023]
 
 
+def test_pdf_textpfad_gapfill_bewaht_kaffee_schema(monkeypatch):
+    import llm_vision
+
+    _llm_antwortet(monkeypatch, llm_vision, _HUELLE)
+    monkeypatch.setattr(llm_vision, "_get_active_model", lambda: "x")
+    lots = asyncio.run(llm_vision._extract_lots_from_text(
+        "Tabelle ...", _URL_OHNE_JAHR, "Roester", use_cocoa=False))
+    assert lots[0]["coffee_name"] == "Huila"
+    assert lots[0]["origin_country"] == "Colombia"
+
+
 def test_bildpfad_uebernimmt_das_seitenjahr(monkeypatch):
     import vision_llm_call
 

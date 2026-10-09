@@ -15,6 +15,7 @@ from verarbeitungsergebnis import Verarbeitungsergebnis
 from helpers import log_error, _to_float, _url_path_is_pdf
 from product_filter import ist_kein_kaffee_artikel
 from text_utils import normalisiere_lotname
+from cocoa_lot_fields import COCOA_LOT_COLUMNS, COCOA_LOT_CONTENT_FIELDS
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +30,23 @@ def dedup_lots(lots: list[dict]) -> list[dict]:
     seen = set()
     unique_lots = []
     for lot in lots:
+        if _ist_cocoa_lot(lot):
+            key = (
+                "cocoa",
+                lot.get("company", ""),
+                lot.get("product_type", ""),
+                lot.get("product_source_country", ""),
+                lot.get("bean_source_country", ""),
+                lot.get("bean_source_farm", ""),
+                lot.get("cocoa_variety", ""),
+                lot.get("product_price_fob", ""),
+                lot.get("report_year", ""),
+                lot.get("lot_number", ""),
+            )
+            if key not in seen:
+                seen.add(key)
+                unique_lots.append(lot)
+            continue
         # AENDERUNG [19.09.2026]: BH-13 — normalisierter Name statt
         # zeichengleichem Vergleich (Text- und Bildpass schreiben denselben
         # Namen leicht verschieden).
@@ -59,6 +77,23 @@ def vereinige_lots(*listen: list[dict]) -> list[dict]:
     vereinigt: list[dict] = []
     for liste in listen:
         for lot in liste or []:
+            if _ist_cocoa_lot(lot):
+                schluessel = (
+                    "cocoa",
+                    lot.get("company", ""),
+                    lot.get("product_type", ""),
+                    lot.get("product_source_country", ""),
+                    lot.get("bean_source_country", ""),
+                    lot.get("bean_source_farm", ""),
+                    lot.get("cocoa_variety", ""),
+                    lot.get("product_price_fob", ""),
+                    lot.get("report_year", ""),
+                    lot.get("lot_number", ""),
+                )
+                if schluessel not in gesehen:
+                    gesehen.add(schluessel)
+                    vereinigt.append(lot)
+                continue
             schluessel = (
                 normalisiere_lotname(lot.get("coffee_name")),
                 lot.get("origin_country") or lot.get("origin") or "",
@@ -141,9 +176,12 @@ _ERGAENZBARE_FELDER = (
     "processing_method", "producer", "region", "cooperative",
     "region_cooperative", "project_name", "exporter_name", "certification_id",
     "cultivation_system", "organic_status", "altitude_masl", "lot_number",
+    *COCOA_LOT_COLUMNS,
 )
 _ZAHLENFELDER = {"price_fob": "price", "volume_kg": "volume",
-                 "volume_sacks": "volume", "altitude_masl": "volume"}
+                 "volume_sacks": "volume", "altitude_masl": "volume",
+                 "product_price_fob": "price", "product_volume_kg": "volume",
+                 "quantity": "volume"}
 
 
 def _ergaenze_vorhandenes_lot(conn, lot_id: int, lot: dict) -> None:
@@ -180,6 +218,103 @@ def _ergaenze_vorhandenes_lot(conn, lot_id: int, lot: dict) -> None:
                      (*parameter, lot_id))
 
 
+def _ist_cocoa_lot(lot: dict) -> bool:
+    """Erkennt Kakao-Datensaetze anhand mindestens eines Inhaltsfelds."""
+    return any(lot.get(feld) is not None for feld in COCOA_LOT_CONTENT_FIELDS)
+
+
+def _cocoa_duplikat(conn, lot: dict, roaster_name: str) -> int | None:
+    schluesselfelder = (
+        "project_name",
+        "lot_number",
+        "report_year",
+        "product_type",
+        "product_source_type",
+        "product_source_country",
+        "product_source_region",
+        "product_price_fob",
+        "product_volume_kg",
+        "cocoa_variety",
+        "bean_source_country",
+        "bean_source_region",
+        "bean_source_village",
+        "bean_source_farm",
+        "bean_sort",
+    )
+    bedingungen = [
+        "COALESCE(source_url, '') = COALESCE(?, '')",
+        "COALESCE(roaster_name, '') = COALESCE(?, '')",
+    ]
+    bedingungen.extend(
+        f"COALESCE({feld}, '') = COALESCE(?, '')" for feld in schluesselfelder
+    )
+    werte = [lot.get("source_url"), roaster_name]
+    werte.extend(lot.get(feld) for feld in schluesselfelder)
+    row = conn.execute(
+        f"SELECT id FROM roaster_lot_raw WHERE {' AND '.join(bedingungen)} LIMIT 1",
+        werte,
+    ).fetchone()
+    return row[0] if row else None
+
+
+def _speichere_cocoa_lot(
+    conn,
+    lot: dict,
+    roaster_name: str,
+    domain_id: int | None,
+) -> bool:
+    """Speichert einen Kakao-Lot ohne kaffeebezogene Qualitaetsregeln."""
+    vorhanden = _cocoa_duplikat(conn, lot, roaster_name)
+    if vorhanden is not None:
+        _ergaenze_vorhandenes_lot(conn, vorhanden, lot)
+        return False
+
+    werte = {
+        "roaster_name": roaster_name,
+        "source_url": lot.get("source_url"),
+        "source_type": lot.get("source_type", "llm"),
+        "report_year": lot.get("report_year"),
+        "project_name": lot.get("project_name"),
+        "exporter_name": lot.get("exporter_name"),
+        "certification_id": lot.get("certification_id"),
+        "lot_number": lot.get("lot_number"),
+        "processed": 1,
+        **{feld: lot.get(feld) for feld in COCOA_LOT_COLUMNS},
+    }
+    werte["company"] = (
+        lot.get("company") or roaster_name
+    ).strip()
+    werte["source_of_information"] = (
+        lot.get("source_of_information") or lot.get("source_url")
+    )
+    if not werte["source_of_information_type"]:
+        werte["source_of_information_type"] = (
+            "company report"
+            if _url_path_is_pdf(lot.get("source_url", ""))
+            else "company website"
+        )
+    for feld, typ in (
+        ("product_price_fob", "price"),
+        ("product_volume_kg", "volume"),
+        ("quantity", "volume"),
+    ):
+        werte[feld] = _to_float(werte[feld], typ)
+
+    spalten = tuple(werte)
+    platzhalter = ", ".join("?" for _ in spalten)
+    cursor = conn.execute(
+        f"INSERT INTO roaster_lot_raw ({', '.join(spalten)}) "
+        f"VALUES ({platzhalter})",
+        tuple(werte[feld] for feld in spalten),
+    )
+    if domain_id is not None:
+        conn.execute(
+            "UPDATE roaster_lot_raw SET domain_id = ? WHERE id = ?",
+            (domain_id, cursor.lastrowid),
+        )
+    return True
+
+
 def save_lots(lots: list[dict], roaster_name: str, domain_id: int | None = None) -> dict:
     """Speichert Lots in roaster_lot_raw mit NULL-sicherer Duplikatpruefung.
 
@@ -207,6 +342,23 @@ def save_lots(lots: list[dict], roaster_name: str, domain_id: int | None = None)
 
     with get_db() as conn:
         for lot in lots:
+            if _ist_cocoa_lot(lot):
+                try:
+                    gespeichert = _speichere_cocoa_lot(
+                        conn, lot, roaster_name, domain_id
+                    )
+                    if gespeichert:
+                        ergebnis.zaehle()
+                    else:
+                        _verwerfen("duplikat")
+                except Exception as e:
+                    _verwerfen("db_fehler")
+                    log_error(
+                        "scraper", "db_error", f"Failed to save cocoa lot: {e}",
+                        lot.get("source_url"), conn=conn,
+                    )
+                continue
+
             # ── Quality gates: reject garbage data before saving ──
             # Reject lots where region is navigation menu garbage (>60 chars)
             region = lot.get("region") or lot.get("region_cooperative", "")
