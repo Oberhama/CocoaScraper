@@ -27,7 +27,7 @@ class _Seite:
 def _lauf(monkeypatch, url: str, markdown: str) -> list[str]:
     aufrufe = []
 
-    async def fake_vision(bilder, url_, kontext=""):
+    async def fake_vision(bilder, url_, kontext="", *, lot_cls, instruction):
         aufrufe.append(url_)
         return []
 

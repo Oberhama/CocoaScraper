@@ -43,6 +43,7 @@ from scraper_links import (
     MAX_HTML_PAGES_PER_DOMAIN,
     MAX_HTTP_DISCOVERY,
     MAX_PDFS_PER_DOMAIN,
+    MIN_RELEVANCE_SCORE,
     _is_relevant_link,
     _score_link,
 )
@@ -176,6 +177,8 @@ async def crawl_domain_llm(domain_url: str, cancel_check=None,
                         link.get("text", ""),
                         link.get("context", ""),
                     )
+                    if score < MIN_RELEVANCE_SCORE:
+                        continue
                     scored_links.append((score, href))
 
                 scored_links.sort(key=lambda x: x[0], reverse=True)

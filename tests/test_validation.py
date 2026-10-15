@@ -297,16 +297,23 @@ class TestPreisSchranken:
             d = lot_model_to_dict(lot, "https://example.com/x", "Testroester")
             assert "price_fob" not in d or d["price_fob"] is None
 
-    def test_grenzwerte_sind_eine_einzige_quelle(self):
-        """Prompt, Schema und Validator muessen dieselben Zahlen nennen."""
-        from llm_config import EXTRACTION_INSTRUCTION
-        from llm_validation import CoffeeLot
-        from lot_validator import PRICE_MAX, PRICE_MIN
+    def test_kakao_preiswerte_haben_eigene_schranken(self):
+        """Kakao-Werte haben keine Kaffee-Preisobergrenze; Unendliches wird verworfen."""
+        import pytest
+        from pydantic import ValidationError
 
-        erwartet = f"${PRICE_MIN:.2f} and ${PRICE_MAX:.2f}"
-        assert erwartet in EXTRACTION_INSTRUCTION
-        beschreibung = CoffeeLot.model_fields["price_fob"].description
-        assert f"{PRICE_MIN:.2f}-{PRICE_MAX:.2f}" in beschreibung
+        from llm_cocoa_models import CocoaLot
+
+        provenance = {"bean_source_country": "Ghana"}
+        assert CocoaLot(
+            **provenance, product_price_fob=100_000
+        ).product_price_fob == 100_000
+        for feld in ("product_price_fob", "product_volume_kg", "quantity"):
+            with pytest.raises(ValidationError):
+                CocoaLot(**provenance, **{feld: -1})
+            for wert in (float("inf"), float("nan")):
+                lot = CocoaLot(**provenance, **{feld: wert})
+                assert getattr(lot, feld) is None
 
     def test_volumen_grenze_flaggt_statt_zu_loeschen(self):
         from lot_validator import VOLUME_MAX, validate_lot

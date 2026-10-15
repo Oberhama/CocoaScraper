@@ -1,7 +1,12 @@
 # CSCTS — Projektregeln fuer Claude Code
 
-> Coffee Supply Chain Traceability System (CSCTS)
+> Cocoa Supply Chain Traceability System (CSCTS)
 > FastAPI + SQLite + Crawl4AI + LiteLLM
+
+Der aktive Arbeitsablauf ist auf Kakao-Beschaffungsangaben von
+Schokoladenherstellern ausgerichtet. Kaffee- und Trade-Module sowie deren
+Tabellen bleiben als Legacy-Bestand erhalten, werden aber nicht durch die
+Kakao-Oberflaeche oder automatische Kakao-Folgepipeline ausgefuehrt.
 
 Dieses Dokument definiert verbindliche Regeln fuer alle Code-Aenderungen.
 Siehe auch `AGENTS.md` fuer Verhaltens- und Kommunikationsregeln.
@@ -18,16 +23,18 @@ Siehe auch `AGENTS.md` fuer Verhaltens- und Kommunikationsregeln.
 - **routes_pipeline.py** — Rescrape-Reset + Report-Parsing (F-03/F-04),
   Folgeschritte-Endpunkt `/api/pipeline/folgeschritte`
 - **routes_pipeline_jobs.py** — LLM-Crawl-Background-Jobs, Status/Cancel/Liste (F-02/F-07)
-- **pipeline_folgeschritte.py** — Folgeschritte nach Crawl und Gap-Fill:
-  Extraktion, Normalisierung, Matching in fester Reihenfolge (BH-46)
+- **pipeline_folgeschritte.py** — Cocoa-Folgeschritte nach Crawl:
+  Cocoa-Extraktion und Normalisierung der berichteten Herkunftslaender
 - **routes_extract.py** — Extraktion raw→clean inkl. Dedup (F-05/F-08/F-09)
 - **extract_helpers.py** — Namensanreicherung + semantisches Dedup
-- **routes_data.py** — Daten-Explorer (paginiert), Matching, ICO, manuelle Lots (F-10/F-11, F-18)
+- **routes_data.py** — Daten-Explorer (paginiert, inkl. Cocoa-Ansicht),
+  Matching, ICO, manuelle Lots (F-10/F-11, F-18)
 - **routes_exporters.py** — Exporter-Mapping-CRUD + Matching-Gewichte
 - **routes_export.py** — CSV/SQLite-Export (F-14/F-15)
 - **routes_settings.py** — Modellauswahl, API-Key-Zustand, PDF-Stages, Modelltest,
   Live-Abgleich des Modellkatalogs (`GET /api/settings/models/check`)
-- **routes_normalize.py** — Batch-Normalisierung Einheiten/Laender/Species (F-12/F-13)
+- **routes_normalize.py** — Batch-Normalisierung Einheiten/Laender/Species
+  (F-12/F-13); Cocoa-Lieferanten- und Bohnenursprungslaender
 - **routes_validation.py** — LLM-Korrektur-Pass + Auto-Fix fuer validation_flags
 - **validation_helpers.py** — Flag-Einlesen, Korrekturpruefung, Quellenabruf, Korrektur-Prompt
 - **routes_gapfill.py** — Gap-Filling leerer Felder per Re-Crawl: Route und Job
@@ -54,8 +61,10 @@ Siehe auch `AGENTS.md` fuer Verhaltens- und Kommunikationsregeln.
 - **lookup_data.py** — statische Daten: DOMAIN_BLOCKLIST, COUNTRY_MAP, OPENROUTER_MODELS
 - **product_filter.py** — erkennt Nicht-Kaffee-Artikel (Geraete, Abos, Probierpakete)
 - **lot_persistence.py** — dedup_lots, save_lots (roaster_lot_raw)
+- **cocoa_lot_persistence.py** — Cocoa-Dedup und Persistenz getrennt von Kaffee-Regeln
 - **cocoa_lot_fields.py** — gemeinsame Cocoa-Spalten fuer Schema, Migration,
-  Persistenz und Clean-Uebernahme
+  Persistenz und Clean-Uebernahme; enthaelt auch Laendergruppen-Anteile,
+  berichteten Produktumfang und generische Organic-Kennzeichnung
 - **lot_validator.py** — regelbasierte Plausibilitaetsvalidierung (validation_flags)
 - **fingerprint_matching.py** — 7-Signal-Matching-Engine mit Boost-Regeln (F-10/F-11)
 - **fingerprint_mapping.py** — Exporter-Mapping, REGION_TO_COUNTRY, Zertifikats-Abgleich
@@ -97,11 +106,13 @@ Siehe auch `AGENTS.md` fuer Verhaltens- und Kommunikationsregeln.
 - **litellm_quiet.py** — daempft eine folgenlose LiteLLM-Fehlmeldung (Cold-Storage-Logging zieht den Proxy-Server nach)
 - **llm_validation.py** — Pydantic-Schemas (CoffeeLot), ICO-Detection, lot_model_to_dict
 - **llm_cocoa_models.py** — CocoaLot-Schema und Umwandlung fuer die
-  Schokoladenhersteller-Crawlstrecke; Matching-/Berichtsfelder bleiben erhalten
+  Schokoladenhersteller-Crawlstrecke; Mehrlaender-Aggregate bleiben ein Eintrag,
+  ihr Prozentanteil wird nicht auf einzelne Laender verteilt
 - **llm_lookups.py** — ICO-Formate, Sorten, Aufbereitungen, Siebgroessen, Regionen
 - **llm_field_checks.py** — Feld-Erkennung + Cross-Validierung vertauschter Felder
 - **llm_species.py** — Varietaet→Art-Ableitung (Arabica/Robusta/Liberica)
 - **llm_vision.py** — Vision/PDF-Extraktion: pdfplumber → LlamaParse → Vision-LLM
+- **vision_text_extraction.py** — LLM-Extraktion aus PDF-Text
 - **vision_llm_call.py** — Temp-PDF-Ablage + Vision-Modellaufruf
 - **vision_images.py** — Bild-Filterung, Download als Base64, Resize
 - **llm_review.py** — LLM-Domain-Reviewer (approved/false_positive)
@@ -115,7 +126,7 @@ Siehe auch `AGENTS.md` fuer Verhaltens- und Kommunikationsregeln.
   pollJobToPromise, formatElapsed); nach app.js, vor allen
   Poll-Verbrauchern (domains, pipeline, normalize, runs, gapfill) laden
 - **static/js/domains.js** — Domain-Verwaltung, Discovery, Review-Status
-- **static/js/pipeline.js** — Pipeline-Steuerung (Schritte 0-2)
+- **static/js/pipeline.js** — Cocoa-Pipeline-Steuerung (Crawl und Uebernahme)
 - **static/js/normalize.js** — Normalisierung, ICO, Export, Plausibilisierung (nach pipeline.js laden)
 - **static/js/runs.js** — Runs-Tab: Live-Crawl-Monitoring + Verlauf (Crawl+Trade)
 - **static/js/runs_trade.js** — Runs-Tab: Live-Karte fuer Trade-Jobs (nach runs.js laden)
@@ -133,13 +144,16 @@ Siehe auch `AGENTS.md` fuer Verhaltens- und Kommunikationsregeln.
 constants ← db_schema ← database ← db_migrations (← db_migrations_trade)
 database ← helpers (← lookup_data) ← text_utils, error_responses, net_utils
 lookup_data ← product_filter ← lot_persistence, llm_importer
-helpers ← lot_persistence
+helpers ← lot_persistence, cocoa_lot_persistence
 waehrung ← llm_validation, routes_extract
 llm_lookups ← llm_field_checks ← llm_validation (← fingerprint_mapping, llm_species)
 llm_validation, litellm_quiet ← llm_config
-provider_routing ← llm_config, llm_review, llm_vision, vision_llm_call,
+provider_routing ← llm_config, llm_review, vision_text_extraction,
+                   llm_vision, vision_llm_call,
                    llm_exporter_sources, validation_helpers, routes_settings
-llm_config ← vision_llm_call ← llm_vision (← vision_images)
+llm_config, llm_cocoa_models, llm_validation, text_utils,
+provider_routing, vision_llm_call ← vision_text_extraction ← llm_vision
+vision_images ← llm_vision
 llm_vision, llm_crawl_errors, llm_direktextraktion,
 llm_crawl_parsing ← llm_crawl
 llm_crawl ← scraper_links ← llm_scraper ← scraper_lauf
@@ -216,20 +230,17 @@ jeder nachzuziehen gewesen.
 ### Datenpipeline
 `roaster_lot_raw` (Extraktion) → `roaster_lot_clean` (Normalisierung)
 
-**Aufnahmekriterium fuer roaster_lot_clean (ab 26.08.2026):** Uebernommen
-werden nur Lots mit Herkunft, Preis UND Jahr
-(`extract_helpers.fehlende_pflichtfelder`). Die MENGE ist bewusst kein
-Pflichtfeld: der Gap-Fill-Lauf vom 26.08.2026 zeigte, dass sie sich nicht
-beschaffen laesst (volume_kg +1 bei rund 400 Versuchen) — Roester
-veroeffentlichen selten, wie viel sie gekauft haben. Alles andere bleibt vollstaendig
-in `roaster_lot_raw` — dort gibt es keinen Filter. Das Gap-Filling
-(`routes_gapfill.py`) arbeitet deshalb auf `raw`; sind die Luecken
-geschlossen, uebernimmt der naechste Extraktionslauf das Lot automatisch, weil
-er alle raw-Zeilen waehlt, die noch nicht in `clean` stehen.
+Die aktiven Cocoa-Routen verwenden weiterhin diese Legacy-Tabellen, trennen
+Kakao-Eintraege aber ueber `COCOA_LOT_CONTENT_WHERE_SQL` und eigene Felder.
+Kakao-Eintraege werden nicht nach Kaffee-Pflichtfeldern wie Preis oder Jahr
+gefiltert; fehlende Werte bleiben leer. Die automatische Cocoa-Folgepipeline
+uebernimmt Herstellerangaben und normalisiert nur die berichteten
+Herkunftslaender. Sie fuehrt weder Kaffee-Einheiten-/Artnormalisierung noch
+Matching oder Trade-Enrichment aus.
 
-Fuer `importer_lot_clean` gilt das NICHT: die Tabelle hat weder `price_fob`
-noch `report_year` — Importeure veroeffentlichen Spot-Listen mit Herkunft,
-Menge und Lot-Nummer, keine Preise.
+Die historische Kaffee-Extraktion, Gap-Fill-Strecke und Importer-Tabellen
+bleiben fuer Altbestand und Kompatibilitaet erhalten. Sie gehoeren nicht zum
+aktiven Cocoa-Arbeitsablauf.
 
 ## Sprache
 

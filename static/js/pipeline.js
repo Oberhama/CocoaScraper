@@ -6,10 +6,7 @@
 // ── Pipeline (F-02 to F-09) ──────────────────────────────────────────
 
 var PIPELINE_ENDPOINTS = {
-    'parse': '/api/parse/reports',
-    'extract-roasters': '/api/extract/roasters',
-    // AENDERUNG [19.09.2026]: BH-46 — Extraktion, Normalisierung und Matching
-    'folgeschritte': '/api/pipeline/folgeschritte',
+    'extract-roasters': '/api/pipeline/folgeschritte',
 };
 
 document.querySelectorAll('.pipeline-step').forEach(function(step) {
@@ -86,69 +83,7 @@ async function runPipeline(step, options) {
     }
 }
 
-// AENDERUNG 10.03.2026: Nachscrapen — Domains zuruecksetzen + Lots loeschen
-async function runRescrape(scope) {
-    var label = 'Chocolate-Producer-';
-    if (!confirm('Achtung: Alle ' + label + 'Lots werden geloescht und alle Domains '
-        + 'neu gecrawlt. Fortfahren?')) return;
-    appendPipelineLog('Nachscrapen: Setze Domains und Lots zurueck (' + scope + ')...');
-    showLoading();
-    try {
-        var res = await api('/api/pipeline/rescrape?scope=' + scope, { method: 'POST' });
-        appendPipelineLog('Reset abgeschlossen: ' + JSON.stringify(res.stats));
-        toast(res.message, 'success');
-    } catch (e) {
-        appendPipelineLog('Fehler beim Zuruecksetzen: ' + e.message);
-    } finally { hideLoading(); }
-}
-
-// AENDERUNG 10.03.2026: Nachscrapen-Checkbox in Full-Pipeline integriert
-async function runFullPipeline() {
-    // AENDERUNG [19.09.2026]: BH-46 — die Kette endete nach der Extraktion;
-    // Normalisierung und Matching fehlten. 'folgeschritte' fuehrt Extraktion,
-    // Normalisierung und Matching serverseitig in fester Reihenfolge aus.
-    var syncSteps = ['parse', 'folgeschritte'];
-    clearChildren(document.getElementById('pipeline-log'));
-
-    // Nachscrapen-Check: Vor Pipeline alle Domains+Lots zuruecksetzen
-    var rescrapeCheck = document.getElementById('rescrape-check');
-    if (rescrapeCheck && rescrapeCheck.checked) {
-        appendPipelineLog('Nachscrapen aktiv — setze Domains und Lots zurueck...');
-        try {
-            var res = await api('/api/pipeline/rescrape?scope=all', { method: 'POST' });
-            appendPipelineLog('Reset: ' + JSON.stringify(res.stats));
-        } catch (e) {
-            appendPipelineLog('Reset-Fehler: ' + e.message);
-            toast('Nachscrapen fehlgeschlagen: ' + e.message, 'error');
-            return;
-        }
-    }
-
-    appendPipelineLog('=== Starte vollstaendige Pipeline (Schritt 1-3) ===');
-
-    // AENDERUNG 04.05.2026: Fail-Fast — Fehler aus dem LLM-Crawl
-    // werden propagiert, Pipeline bricht bei Fehler ab statt blind weiterzulaufen.
-    try {
-        // Schritt 1: Chocolate-Producer LLM-Crawl (async)
-        await runLlmCrawl({ propagateError: true });
-        await new Promise(function(r) { setTimeout(r, 300); });
-
-        // Schritte 2-3: Synchrone Pipeline-Schritte
-        for (var i = 0; i < syncSteps.length; i++) {
-            await runPipeline(syncSteps[i], { propagateError: true });
-            await new Promise(function(r) { setTimeout(r, 300); });
-        }
-
-        appendPipelineLog('=== Pipeline abgeschlossen ===');
-        toast('Pipeline vollstaendig durchgefuehrt!', 'success');
-    } catch (e) {
-        appendPipelineLog('Pipeline abgebrochen: ' + e.message);
-        toast('Pipeline abgebrochen: ' + e.message, 'error');
-    }
-}
-
-// AENDERUNG 07.03.2026: Gibt jetzt ein Promise zurueck das bei Abschluss resolved.
-// Damit kann runFullPipeline() den LLM-Crawl korrekt awaiten bevor Schritt 2 startet.
+// Gibt ein Promise zurueck, damit aufrufende Funktionen den Crawl abwarten koennen.
 // AENDERUNG 07.03.2026: Cancel-Button Anzeige/Verstecken + aktuelle Job-ID tracking
 // AENDERUNG 07.03.2026: Cancel-Button ins Loading-Overlay verschoben
 // Der Button in der Pipeline-Kette ist hinter dem Overlay nicht klickbar.
@@ -238,7 +173,7 @@ async function runLlmCrawl(options) {
         appendPipelineLog('Job ' + jobId + ' gestartet — Fortschritt im Runs-Tab.');
         runsStartMonitoring(jobId);
 
-        // Warte auf Abschluss (fuer runFullPipeline Sequenz)
+        // Warte auf Abschluss, damit der Crawl-Job samt automatischen Cocoa-Folgeschritten endet.
         await pollJobUntilComplete(jobId, stepEl, 'LLM-Crawl');
 
     } catch (e) {

@@ -18,7 +18,13 @@ import json
 
 import vision_llm_call
 
-_ANTWORT = {"lots": [{"coffee_name": "Huila", "origin_country": "Colombia"}]}
+# AENDERUNG [15.10.2026]: Testantwort enthaelt die jetzt erforderliche Cocoa-Quelle.
+_ANTWORT = {"lots": [{
+    "coffee_name": "Huila",
+    "origin_country": "Colombia",
+    "product_source_type": "cooperative",
+    "bean_source_country": "Colombia",
+}]}
 
 
 def _antwort(finish_reason="stop"):

@@ -2,8 +2,8 @@
 Author: rahn
 Datum: 19.09.2026
 Version: 1.0
-Beschreibung: Folgeschritte nach Crawl und Gap-Fill — Extraktion raw->clean,
-              Normalisierung und Matching in fester Reihenfolge.
+Beschreibung: Cocoa-Folgeschritte nach dem Crawl: selektive Uebernahme
+              berichteter Beschaffungsdaten und Herkunftsland-Normalisierung.
 """
 # AENDERUNG [19.09.2026]: Neue Datei — BH-46 des Fix-Plans vom 19.09.2026.
 # Root Cause: Die Folgeschritte waren nirgends verkettet. Die Gesamt-Pipeline
@@ -22,26 +22,27 @@ from fastapi.responses import JSONResponse
 
 from error_responses import melde_fehler
 from helpers import log_audit
-from routes_data import run_matching
 from routes_extract import extract_roaster_data
-from routes_normalize import normalize_countries, normalize_species, normalize_units
+from routes_normalize import normalize_cocoa_countries
+
+
+def extract_cocoa_data() -> dict:
+    """Uebernimmt ausschliesslich Kakao-Eintraege nach Clean."""
+    return extract_roaster_data(cocoa_only=True)
 
 logger = logging.getLogger(__name__)
 
 FOLGESCHRITTE = (
-    ("extract_roasters", extract_roaster_data),
-    ("normalize_units", normalize_units),
-    ("normalize_countries", normalize_countries),
-    ("normalize_species", normalize_species),
-    ("match", run_matching),
+    ("extract_cocoa", extract_cocoa_data),
+    ("normalize_cocoa_countries", normalize_cocoa_countries),
 )
 
 
 def fuehre_folgeschritte_aus(anlass: str) -> dict:
     """Fuehrt die Folgeschritte der Reihe nach aus.
 
-    Scheitert ein Schritt, endet die Kette dort: das Matching soll nicht auf
-    einem halb aktualisierten Stand laufen.
+    Scheitert ein Schritt, endet die Kette dort, damit kein Folgeschritt auf
+    einem halb aktualisierten Stand laeuft.
 
     Args:
         anlass: wofuer die Schritte laufen (fuer das Audit-Log).

@@ -256,6 +256,21 @@ _AUTO_FIXABLE_FLAGS = {"variety_is_species", "variety_is_grade", "processing_nor
 def start_llm_correction():
     """Startet LLM-Korrektur-Pass fuer alle geflaggten Lots."""
     _cleanup_old_jobs()
+    # Ein laufender Job ist der massgebliche Zustand, auch wenn Modell-
+    # konfiguration oder Datenbestand waehrenddessen geaendert wurden.
+    with _correction_jobs_lock:
+        laufend = next(
+            (jid for jid, job in _correction_jobs.items()
+             if job.get("status") in ("pending", "running")),
+            None,
+        )
+    if laufend:
+        return JSONResponse(
+            status_code=409,
+            content={"error": "Eine LLM-Korrektur laeuft bereits.",
+                     "job_id": laufend},
+        )
+
     with get_db() as conn:
         count = conn.execute(
             "SELECT COUNT(*) FROM roaster_lot_clean WHERE validation_flags IS NOT NULL"

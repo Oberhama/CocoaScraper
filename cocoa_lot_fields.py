@@ -11,6 +11,8 @@ COCOA_LOT_COLUMN_TYPES = (
     ("company", "TEXT"),
     ("product_type", "TEXT"),
     ("product_source_type", "TEXT"),
+    # AENDERUNG [15.10.2026]: Einzeltransaktion nur bei explizitem Beleg markieren.
+    ("individual_transaction_reported", "INTEGER"),
     ("product_price_fob", "REAL"),
     ("product_price_currency", "TEXT"),
     ("product_volume_kg", "REAL"),
@@ -20,14 +22,19 @@ COCOA_LOT_COLUMN_TYPES = (
     ("quantity", "REAL"),
     ("bean_source_world_region", "TEXT"),
     ("bean_source_country", "TEXT"),
+    # AENDERUNG [15.10.2026]: Gruppenanteil bleibt an der Laenderliste gebunden.
+    ("bean_source_countries", "TEXT"),
     ("bean_source_region", "TEXT"),
     ("bean_source_village", "TEXT"),
     ("bean_source_farm", "TEXT"),
     ("bean_sort", "TEXT"),
+    ("reported_share_pct", "REAL"),
+    ("reported_product_scope", "TEXT"),
     ("label_Fairtrade", "INTEGER"),
     ("label_Rainforest_Alliance_UTZ", "INTEGER"),
     ("label_EU_Organic", "INTEGER"),
     ("label_Swiss_Bio", "INTEGER"),
+    ("label_Organic", "INTEGER"),
     ("label_Demeter", "INTEGER"),
     ("label_Natureland", "INTEGER"),
     ("label_ISO_34101", "INTEGER"),
@@ -46,6 +53,9 @@ COCOA_LOT_CONTENT_FIELDS = tuple(
         "source_of_information_type",
         "source_of_information",
     }
+)
+COCOA_LOT_CONTENT_WHERE_SQL = " OR ".join(
+    f"{name} IS NOT NULL" for name in COCOA_LOT_CONTENT_FIELDS
 )
 COCOA_LOT_COLUMNS_SQL = ",\n            ".join(
     f"{name} {column_type}" for name, column_type in COCOA_LOT_COLUMN_TYPES

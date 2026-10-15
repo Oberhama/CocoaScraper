@@ -6,33 +6,24 @@ Beschreibung: Vision-basierte Cocoa-Extraktion und Kaffee-Gap-Fill fuer
               PNG-Tabellen und gescannte PDFs ueber LiteLLM Vision-Modelle.
 """
 
-import asyncio
 import base64
 import json
 import logging
 import os
 import re
 
-import litellm
-
 from helpers import _extract_year_from_url, log_error, log_audit
-from text_utils import _parse_json_lenient
 from lot_persistence import vereinige_lots
-from llm_validation import CoffeeLot, lot_model_to_dict, seitenjahr_aus_huelle
+from llm_validation import CoffeeLot, lot_model_to_dict
 from llm_cocoa_models import CocoaLot, cocoa_lot_model_to_dict
-from provider_routing import litellm_argumente
 from llm_config import (
-    _get_active_model,
     VISION_ENABLED,
     VISION_MIN_IMAGE_SIZE,
     VISION_MAX_TOTAL_IMAGE_BYTES,
     VISION_TRIGGER_LOT_THRESHOLD,
-    EXTRACTION_INSTRUCTION,
-    COFFEE_GAP_FILL_INSTRUCTION,
     VISION_INSTRUCTION,
     COFFEE_VISION_INSTRUCTION,
     LLAMA_CLOUD_API_KEY,
-    PDF_TEXT_MAX_CHARS,
 )
 # AENDERUNG 10.06.2026: Bild-Filterung/-Download aus vision_images.py (500-Zeilen-Regel)
 from vision_images import (
@@ -56,6 +47,7 @@ from net_utils import (
     UnsafeUrlError,
     fetch_limited_async,
 )
+from vision_text_extraction import extract_lots_from_text as _extract_lots_from_text
 
 logger = logging.getLogger(__name__)
 
@@ -218,83 +210,6 @@ async def _try_vision_extraction(
         ),
     )
     return lots
-
-
-# ── PDF text extraction via LLM ─────────────────────────────────────────────
-
-
-async def _extract_lots_from_text(
-    text: str,
-    url: str,
-    roaster_name: str,
-    max_chars: int | None = None,
-    modell: str | None = None,
-    # AENDERUNG [09.10.2026]: Gap-Fill kann sein bestehendes Coffee-Schema
-    # ausdruecklich waehlen; neue Cocoa-Crawls bleiben die Vorgabe.
-    use_cocoa: bool = True,
-) -> list[dict]:
-    """Send raw text (from PDF) to text LLM for lot extraction."""
-    # AENDERUNG 05.05.2026: max_chars-Parameter eingebaut (Default aus PDF_TEXT_MAX_CHARS env)
-    # 15k-Hardcode war fuer GPT-3.5-Kontext — moderne Modelle unterstuetzen 100k+
-    cap = max_chars if max_chars is not None else PDF_TEXT_MAX_CHARS
-    # AENDERUNG [26.08.2026]: Anbieter aufloesen statt das Praefix aus der
-    # crawl4ai-Konfiguration zu recyceln — dort fehlt die Basis-URL.
-    # asyncio.wait_for mit LLM_CALL_TIMEOUT
-    try:
-        # Die Aufloesung steht INNERHALB des try: fehlt der Schluessel, wirft
-        # der Resolver bewusst (Fail-Fast) — mitten in einem langen Lauf soll
-        # daraus aber ein behandelter Fehlschlag werden, kein Abbruch.
-        aufrufargumente = litellm_argumente(modell or _get_active_model())  # BH-35: Modell der Domain
-        response = await asyncio.wait_for(
-            litellm.acompletion(
-                messages=[
-                    {
-                        "role": "user",
-                        "content": (EXTRACTION_INSTRUCTION if use_cocoa
-                                    else COFFEE_GAP_FILL_INSTRUCTION)
-                        + "\n\n---\n\n"
-                        + text[:cap],
-                    }
-                ],
-                **aufrufargumente,
-                temperature=0.1,
-                max_tokens=32000,
-                response_format={"type": "json_object"},
-            ),
-            timeout=LLM_CALL_TIMEOUT,
-        )
-        raw = response.choices[0].message.content
-        parsed = _parse_json_lenient(raw, url)
-        if parsed is None:
-            return []
-        # AENDERUNG [19.09.2026]: BH-18 — Jahr der Huelle vor dem Auspacken
-        seitenjahr = seitenjahr_aus_huelle(parsed)
-        if isinstance(parsed, dict) and "lots" in parsed:
-            parsed = parsed["lots"]
-        if not isinstance(parsed, list):
-            parsed = [parsed]
-        lots = []
-        for item in parsed:
-            if not isinstance(item, dict):
-                continue
-            try:
-                lot_cls = CocoaLot if use_cocoa else CoffeeLot
-                converter = cocoa_lot_model_to_dict if use_cocoa else lot_model_to_dict
-                lot = lot_cls.model_validate(item)
-                lots.append(converter(lot, url, roaster_name, page_year=seitenjahr))
-            except Exception:
-                pass
-        logger.info(f"[Vision/PDF] Text LLM extracted {len(lots)} lots from {url}")
-        return lots
-    except asyncio.TimeoutError:
-        logger.warning(f"[Vision/PDF] LLM-Timeout nach {LLM_CALL_TIMEOUT}s fuer {url}")
-        log_error(
-            "llm_vision", "text_llm_timeout", f"Timeout nach {LLM_CALL_TIMEOUT}s", url
-        )
-        return []
-    except Exception as e:
-        logger.error(f"[Vision/PDF] Text LLM failed for {url}: {e}")
-        return []
 
 
 # ── PDF vision extraction ───────────────────────────────────────────────────

@@ -22,6 +22,10 @@ from helpers import log_audit, sackgewicht_kg
 from llm_validation import detect_ico_numbers
 from fingerprint_matching import run_fingerprint_matching, load_fingerprint_config
 from lot_persistence import roaster_lot_exists
+from cocoa_lot_fields import (
+    COCOA_LOT_CONTENT_FIELDS,
+    COCOA_LOT_CONTENT_WHERE_SQL,
+)
 
 router = APIRouter()
 
@@ -200,6 +204,30 @@ def list_roaster_lots_clean(
     limit: int = Query(500, ge=1, le=5000), offset: int = Query(0, ge=0)
 ):
     return _list_lots_paginated("roaster", "clean", limit, offset)
+
+# AENDERUNG [15.10.2026]: Separater paginierter Explorer-Endpunkt fuer
+# Cocoa-Beschaffungseintraege; Kaffee-Lots bleiben aus der Ansicht ausgeschlossen.
+@router.get("/api/lots/cocoa/clean")
+def list_cocoa_lots_clean(
+    limit: int = Query(500, ge=1, le=5000), offset: int = Query(0, ge=0)
+):
+    """Listet paginierte Kakao-Beschaffungseintraege ohne Kaffee-Lots."""
+    bedingung = COCOA_LOT_CONTENT_WHERE_SQL
+    with get_db() as conn:
+        total = conn.execute(
+            f"SELECT COUNT(*) FROM roaster_lot_clean WHERE {bedingung}"
+        ).fetchone()[0]
+        rows = conn.execute(
+            f"SELECT * FROM roaster_lot_clean WHERE {bedingung} "
+            "ORDER BY extraction_ts DESC, id DESC LIMIT ? OFFSET ?",
+            (limit, offset),
+        ).fetchall()
+    return {
+        "rows": rows_to_list(rows),
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+    }
 
 
 @router.get("/api/lots/importer/raw")

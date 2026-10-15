@@ -2,7 +2,7 @@
  * Author: rahn
  * Datum: 25.08.2026
  * Version: 1.0
- * Beschreibung: Normalisierung, ICO-Erkennung, Export und LLM-Plausibilisierung.
+ * Beschreibung: Kakao-Laendernormalisierung und Datenexport.
  *               Aus pipeline.js ausgelagert (500-Zeilen-Regel).
  *
  * AENDERUNG [25.08.2026]: Neue Datei — F-56 des Fix-Plans.
@@ -32,7 +32,7 @@ async function normalizeUnits() {
 async function normalizeCountries() {
     showLoading();
     try {
-        var result = await api('/api/normalize/countries', { method: 'POST' });
+        var result = await api('/api/normalize/cocoa-countries', { method: 'POST' });
         var el = document.getElementById('normalize-countries-result');
         clearChildren(el);
         var badge = document.createElement('span');

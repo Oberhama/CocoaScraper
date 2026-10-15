@@ -7,6 +7,7 @@ Beschreibung: Normalisierungs-Endpoints (F-12, F-13, F-14) fuer Batch-Korrekture
 """
 # Aus routes_data.py ausgelagert (Dateigroessen-Limit)
 
+import json
 import logging
 
 from fastapi import APIRouter
@@ -17,10 +18,66 @@ from helpers import (
     herkunft_aus_namen, log_audit, normalize_country, sackgewicht_kg, safe_table,
 )
 from llm_species import derive_species
+from cocoa_lot_fields import COCOA_LOT_CONTENT_WHERE_SQL
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["normalize"])
+
+
+def _normalize_cocoa_countries(conn) -> int:
+    """Normalisiert Kakao-Lieferanten- und Bohnenherkunftslaender."""
+    normalized = 0
+    for table in ("roaster_lot_raw", "roaster_lot_clean"):
+        for column in ("product_source_country", "bean_source_country"):
+            rows = conn.execute(
+                f"SELECT id, {column} FROM {table} "
+                f"WHERE ({COCOA_LOT_CONTENT_WHERE_SQL}) AND {column} IS NOT NULL"
+            ).fetchall()
+            for row in rows:
+                country = normalize_country(row[column])
+                if country != row[column]:
+                    conn.execute(
+                        f"UPDATE {table} SET {column} = ? WHERE id = ?",
+                        (country, row["id"]),
+                    )
+                    normalized += 1
+        rows = conn.execute(
+            f"SELECT id, bean_source_countries FROM {table} "
+            f"WHERE ({COCOA_LOT_CONTENT_WHERE_SQL}) "
+            "AND bean_source_countries IS NOT NULL"
+        ).fetchall()
+        for row in rows:
+            countries = json.loads(row["bean_source_countries"])
+            if not isinstance(countries, list) or any(
+                not isinstance(country, str) for country in countries
+            ):
+                raise ValueError(
+                    f"Ungueltige bean_source_countries-Liste in "
+                    f"{table}.id={row['id']}"
+                )
+            canonical = list(dict.fromkeys(
+                normalize_country(country) for country in countries
+            ))
+            if canonical != countries:
+                conn.execute(
+                    f"UPDATE {table} SET bean_source_countries = ? WHERE id = ?",
+                    (json.dumps(canonical, ensure_ascii=False), row["id"]),
+                )
+                normalized += 1
+    return normalized
+
+
+@router.post("/api/normalize/cocoa-countries")
+def normalize_cocoa_countries():
+    """Normalisiert Kakao-Herkunftslaender, ohne Kaffee-Altbestand anzufassen."""
+    with get_db() as conn:
+        normalized = _normalize_cocoa_countries(conn)
+    log_audit("cocoa_country_normalization", f"{normalized} cocoa country values")
+    return {
+        "message": f"{normalized} Kakao-Laenderwerte normalisiert.",
+        "normalized": normalized,
+    }
 
 
 # ── F-12: Einheiten-Normalisierung (Saecke → kg) ────────────────────────────
@@ -72,6 +129,7 @@ def normalize_units():
 def normalize_countries():
     """F-13: Normalize all country names to canonical English form."""
     normalized = 0
+    cocoa_normalized = 0
     with get_db() as conn:
         rows = conn.execute(
             "SELECT id, origin_country FROM roaster_lot_raw WHERE origin_country IS NOT NULL"
@@ -94,6 +152,8 @@ def normalize_countries():
                 conn.execute("UPDATE importer_lot_raw SET origin = ? WHERE id = ?",
                              (canonical, r["id"]))
                 normalized += 1
+
+        cocoa_normalized = _normalize_cocoa_countries(conn)
 
         # AENDERUNG [25.08.2026]: F-22 des Fix-Plans — auch die Clean-Tabellen.
         # normalize_species (weiter unten) macht das laengst richtig; die
@@ -135,10 +195,14 @@ def normalize_countries():
                     aus_namen += 1
 
     log_audit("country_normalization_batch",
-              f"Normalized {normalized} country names, {aus_namen} origins from lot names")
-    return {"message": f"{normalized} Laendernamen normalisiert, "
+              f"{normalized} Kaffee-/Importer-Laendernamen, "
+              f"{cocoa_normalized} Kakao-Laendernamen normalisiert, "
+              f"{aus_namen} Herkuenfte aus Lotnamen ergaenzt")
+    return {"message": f"{normalized + cocoa_normalized} Laendernamen normalisiert, "
                        f"{aus_namen} Herkuenfte aus dem Lotnamen uebernommen.",
-            "normalized": normalized, "herkunft_aus_namen": aus_namen}
+            "normalized": normalized + cocoa_normalized,
+            "cocoa_normalized": cocoa_normalized,
+            "herkunft_aus_namen": aus_namen}
 
 
 # ── F-14: Ursprungsvarietaet ableiten (Arabica/Robusta/Liberica) ─────────────

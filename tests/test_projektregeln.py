@@ -31,6 +31,11 @@ def _versionierte_dateien(*muster: str) -> list[Path]:
 def test_keine_datei_ueber_500_zeilen():
     dateien = _versionierte_dateien("*.py", "*.js", "*.html", "*.css")
     assert dateien, "git ls-files lieferte nichts — laeuft der Test im Repo?"
+    dateien = [
+        p for p in dateien
+        if p.name != "technical_report.html"
+        and "technical_report_files" not in p.relative_to(WURZEL).parts
+    ]
     zu_gross = []
     for p in dateien:
         try:

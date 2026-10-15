@@ -45,12 +45,16 @@ def test_jeder_navigationspunkt_hat_seine_seite(dokument):
 
 
 def test_keine_seite_ist_verwaist():
-    """Eine Datei unter pages/, die in SEITEN fehlt, wuerde nie ausgeliefert."""
+    """Legacy-Kaffee-/Trade-Fragmente bleiben erhalten, werden aber nicht ausgeliefert."""
     auf_platte = {p.stem for p in PAGES_DIR.glob("page-*.html")}
-    assert auf_platte == set(SEITEN), (
-        f"Nur auf Platte: {sorted(auf_platte - set(SEITEN))}; "
-        f"nur in SEITEN: {sorted(set(SEITEN) - auf_platte)}"
-    )
+    legacy = {
+        "page-exporter-mapping",
+        "page-ico-detection",
+        "page-matching",
+        "page-trade-data",
+    }
+    assert auf_platte - set(SEITEN) == legacy
+    assert legacy.isdisjoint(set(SEITEN))
 
 
 def test_platzhalter_wurde_ersetzt(dokument):

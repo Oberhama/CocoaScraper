@@ -70,6 +70,7 @@ from pydantic import BaseModel, field_validator
 from database import init_db, get_db, mark_jobs_abandoned
 
 from helpers import log_audit, safe_table
+from cocoa_lot_fields import COCOA_LOT_CONTENT_WHERE_SQL
 
 # AENDERUNG 10.06.2026: routes_pipeline aufgeteilt (500-Zeilen-Regel) —
 # Jobs in routes_pipeline_jobs, Extraktion in routes_extract
@@ -242,6 +243,16 @@ def get_stats():
                 f"SELECT COUNT(*) as cnt FROM {safe_table(table)}"
             ).fetchone()
             stats[table] = row["cnt"]
+
+        for stage, table in (
+            ("raw", "roaster_lot_raw"),
+            ("clean", "roaster_lot_clean"),
+        ):
+            row = conn.execute(
+                f"SELECT COUNT(*) AS cnt FROM {table} "
+                f"WHERE ({COCOA_LOT_CONTENT_WHERE_SQL})"
+            ).fetchone()
+            stats[f"cocoa_sourcing_{stage}"] = row["cnt"]
 
         # Confidence breakdown
         for level in ["high", "medium", "low"]:

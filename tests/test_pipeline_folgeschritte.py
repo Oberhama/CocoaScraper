@@ -25,11 +25,7 @@ WURZEL = Path(__file__).resolve().parent.parent
 
 def test_reihenfolge_ist_festgelegt():
     namen = [name for name, _ in pipeline_folgeschritte.FOLGESCHRITTE]
-    assert namen == [
-        "extract_roasters",
-        "normalize_units", "normalize_countries", "normalize_species",
-        "match",
-    ]
+    assert namen == ["extract_cocoa", "normalize_cocoa_countries"]
 
 
 def test_kette_stoppt_beim_ersten_fehler(monkeypatch):
@@ -60,7 +56,10 @@ def test_endpunkt_laeuft_auf_leerer_datenbank():
     antwort = client.post("/api/pipeline/folgeschritte")
     assert antwort.status_code == 200
     daten = antwort.json()
-    assert "match" in daten and "abgebrochen_bei" not in daten
+    assert "extract_cocoa" in daten
+    assert "normalize_cocoa_countries" in daten
+    assert "match" not in daten
+    assert "abgebrochen_bei" not in daten
 
 
 def test_crawl_und_gapfill_loesen_die_folgeschritte_aus():
@@ -71,9 +70,7 @@ def test_crawl_und_gapfill_loesen_die_folgeschritte_aus():
     assert "fuehre_folgeschritte_aus(" in inspect.getsource(routes_gapfill)
 
 
-def test_gesamt_pipeline_im_frontend_endet_mit_den_folgeschritten():
+def test_frontend_startet_crawl_und_bietet_cocoa_uebernahme_an():
     js = (WURZEL / "static" / "js" / "pipeline.js").read_text(encoding="utf-8")
-    assert "'/api/pipeline/folgeschritte'" in js
-    rumpf = js[js.index("async function runFullPipeline"):]
-    rumpf = rumpf[:rumpf.index("\n}\n")]
-    assert "'folgeschritte'" in rumpf
+    assert "'extract-roasters': '/api/pipeline/folgeschritte'" in js
+    assert "runFullPipeline" not in js

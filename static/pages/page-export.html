@@ -1,54 +1,21 @@
         <div class="page" id="page-export">
             <div class="card">
-                <div class="card-header"><h3>F-14: CSV Export</h3></div>
+                <div class="card-header"><h3>Kakao-Beschaffungsdaten als CSV</h3></div>
                 <div class="card-body">
                     <p style="margin-bottom:1rem;color:var(--light-roast);font-size:0.88rem;">
-                        Exportiert alle bereinigten Tabellen sowie die Trade-Daten-Tabellen als CSV-Dateien (ZIP).
+                        Exportiert ausschliesslich die bereinigten Kakao-Eintraege aus Herstellerquellen.
                     </p>
                     <div class="btn-group">
-                        <button class="btn btn-primary" onclick="exportCsv()">&#8681; Alle Tabellen exportieren</button>
-                    </div>
-                    <div style="margin-top:1rem;">
-                        <p style="font-size:0.82rem;font-weight:500;margin-bottom:0.5rem;">Einzelne Tabellen:</p>
-                        <div class="btn-group">
-                            <button class="btn btn-secondary btn-sm" onclick="downloadCsv('chocolate_producer_domains')">Chocolate Producer Domains</button>
-                            <button class="btn btn-secondary btn-sm" onclick="downloadCsv('roaster_lot_clean')">Legacy Roaster Lots</button>
-                            <button class="btn btn-secondary btn-sm" onclick="downloadCsv('importer_lot_clean')">Legacy Importer Lots</button>
-                            <button class="btn btn-secondary btn-sm" onclick="downloadCsv('lot_match')">Matches</button>
-                            <button class="btn btn-secondary btn-sm" onclick="downloadCsv('error_log')">Error Log</button>
-                            <button class="btn btn-secondary btn-sm" onclick="downloadCsv('audit_log')">Audit Log</button>
-                        </div>
+                        <a class="btn btn-primary" href="/api/export/cocoa.csv">&#8681; Kakao-CSV herunterladen</a>
                     </div>
                     <div id="export-csv-result" style="margin-top:1rem;"></div>
-                </div>
-            </div>
-            <!-- AENDERUNG 10.06.2026: Trade-Daten-Export (Uebersicht + Detailtabellen) -->
-            <div class="card">
-                <div class="card-header"><h3>Trade-Daten Export</h3></div>
-                <div class="card-body">
-                    <p style="margin-bottom:1rem;color:var(--light-roast);font-size:0.88rem;">
-                        Exportiert die Coverage-Uebersicht (je Exporter-Gruppe) und die
-                        Detailtabellen mit Volumen, Werten und Preisen als CSV.
-                    </p>
-                    <p style="font-size:0.82rem;font-weight:500;margin-bottom:0.5rem;">Uebersicht:</p>
-                    <div class="btn-group" style="margin-bottom:0.8rem;">
-                        <button class="btn btn-primary btn-sm" onclick="downloadTradeSummary()">&#8681; Coverage-Uebersicht</button>
-                    </div>
-                    <p style="font-size:0.82rem;font-weight:500;margin-bottom:0.5rem;">Detailtabellen:</p>
-                    <div class="btn-group">
-                        <button class="btn btn-secondary btn-sm" onclick="downloadCsv('exporter_trade_flow')">Handelsfluesse (Exporteur)</button>
-                        <button class="btn btn-secondary btn-sm" onclick="downloadCsv('country_trade_flow')">Land-Referenzfluesse</button>
-                        <button class="btn btn-secondary btn-sm" onclick="downloadCsv('ico_indicator_price')">ICO-Preise</button>
-                        <button class="btn btn-secondary btn-sm" onclick="downloadCsv('exporter_profile')">Exporter-Profile</button>
-                        <button class="btn btn-secondary btn-sm" onclick="downloadCsv('exporter_report')">Berichte/News</button>
-                    </div>
                 </div>
             </div>
             <div class="card">
                 <div class="card-header"><h3>F-15: SQLite Export</h3></div>
                 <div class="card-body">
                     <p style="margin-bottom:1rem;color:var(--light-roast);font-size:0.88rem;">
-                        Laed die gesamte SQLite-Datenbank herunter.
+                        Laedt ein vollstaendiges Datenbankarchiv herunter. Es enthaelt auch den erhaltenen Kaffee-Altbestand.
                     </p>
                     <button class="btn btn-primary" onclick="downloadSqlite()">&#8681; cscts.db herunterladen</button>
                 </div>

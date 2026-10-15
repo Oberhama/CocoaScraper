@@ -6,14 +6,13 @@
 
 // ── Data Explorer ────────────────────────────────────────────────────
 
-var currentExplorerTab = 'roaster-clean';
+var currentExplorerTab = 'cocoa-clean';
 var explorerPage = 0;
 var explorerPageSize = 50;
 var explorerAllRows = [];
 var explorerTotal = 0; // AENDERUNG 10.06.2026: Server-Pagination
 var explorerConfig = null;
 var _explorerAnfrage = 0;
-var _matchAnfrage = 0;
 
 function switchExplorerTab(btn) {
     document.querySelectorAll('#explorer-tabs .filter-tab').forEach(function(t) { t.classList.remove('active'); });
@@ -25,6 +24,9 @@ function switchExplorerTab(btn) {
 
 async function loadExplorerData() {
     var endpoints = {
+        // AENDERUNG [15.10.2026]: Cocoa-Ansicht zeigt Quellenangaben statt Kaffee-Felder.
+        'cocoa-clean': { url: '/api/lots/cocoa/clean', title: 'Kakao-Beschaffungseintraege',
+            cols: ['report_year','company','individual_transaction_reported','product_type','product_source_type','product_source_country','product_source_region','bean_source_world_region','bean_source_country','bean_source_countries','bean_source_region','bean_source_village','bean_source_farm','product_volume_kg','quantity','reported_share_pct','reported_product_scope','product_price_fob','product_price_currency','label_Fairtrade','label_Rainforest_Alliance_UTZ','label_EU_Organic','label_Swiss_Bio','label_Organic','label_Demeter','label_Natureland','label_ISO_34101','label_Fair_for_Life','label_FSC','label_company_specific','project_name','lot_number','exporter_name','source_url'] },
         // AENDERUNG 31.03.2026: region + cooperative als separate Spalten
         // AENDERUNG 04.05.2026: source_url statt source_type (Quelle = echte Webseite)
         'roaster-clean': { url: '/api/lots/roaster/clean', title: 'Roaster Lots (Clean)',
@@ -41,6 +43,8 @@ async function loadExplorerData() {
     if (!explorerConfig) return;
 
     document.getElementById('explorer-title').textContent = explorerConfig.title;
+    var cocoaNote = document.getElementById('cocoa-table-note');
+    cocoaNote.style.display = currentExplorerTab === 'cocoa-clean' ? '' : 'none';
 
     // AENDERUNG [19.09.2026]: BH-40 — nur die JUENGSTE Anfrage darf rendern.
     // Beim schnellen Tabwechsel kam sonst eine aeltere Antwort zuletzt an und
@@ -67,7 +71,20 @@ async function loadExplorerData() {
 
 /** Render a single cell in the explorer table based on column key. */
 function _renderExplorerCell(td, col, val) {
-    if (col === 'ico_number' && val) {
+    if (col === 'individual_transaction_reported') {
+        td.textContent = val === true || val === 1 ? 'Ja' :
+            (val === false || val === 0 ? 'Nein' : 'Nicht angegeben');
+    } else if (col === 'bean_source_countries' && val) {
+        try {
+            var countries = JSON.parse(String(val));
+            td.textContent = Array.isArray(countries) ? countries.join(', ') : String(val);
+        } catch (e) {
+            td.textContent = String(val);
+        }
+    } else if (col === 'reported_share_pct' && val != null) {
+        td.style.fontFamily = "'JetBrains Mono', monospace";
+        td.textContent = Number(val).toLocaleString('de-DE') + '%';
+    } else if (col === 'ico_number' && val) {
         var span = document.createElement('span');
         span.className = 'ico-number';
         span.textContent = val;
@@ -125,6 +142,11 @@ function renderExplorerPage() {
     var colLabels = {
         id: 'ID', roaster_name: 'Roaster', importer_name: 'Importer', coffee_name: 'Kaffee',
         company: 'Company', product_type: 'Product type', product_source_type: 'Source type',
+        // AENDERUNG [15.10.2026]: Kennzeichnet explizit belegte Einzeltransaktionen tri-state.
+        individual_transaction_reported: 'Individual transaction explicitly reported',
+        bean_source_countries: 'Bean-origin country group',
+        reported_share_pct: 'Reported share (%)',
+        reported_product_scope: 'Share scope',
         product_price_fob: 'FOB price', product_price_currency: 'Currency',
         product_volume_kg: 'Product volume (kg)', cocoa_variety: 'Cocoa variety',
         product_source_country: 'Supplier country', product_source_region: 'Supplier region',
@@ -132,7 +154,8 @@ function renderExplorerPage() {
         bean_source_country: 'Bean country', bean_source_region: 'Bean region',
         bean_source_village: 'Bean village', bean_source_farm: 'Bean farm', bean_sort: 'Bean sort',
         label_Fairtrade: 'Fairtrade', label_Rainforest_Alliance_UTZ: 'Rainforest Alliance / UTZ',
-        label_EU_Organic: 'EU Organic', label_Swiss_Bio: 'Swiss Bio', label_Demeter: 'Demeter',
+        label_EU_Organic: 'EU Organic', label_Swiss_Bio: 'Swiss Bio',
+        label_Organic: 'Organic (unspecified scheme)', label_Demeter: 'Demeter',
         label_Natureland: 'Natureland', label_ISO_34101: 'ISO 34101',
         label_Fair_for_Life: 'Fair for Life', label_FSC: 'FSC',
         label_company_specific: 'Other company label',
@@ -240,163 +263,6 @@ function renderExplorerPage() {
         pager.appendChild(nextBtn);
         wrap.appendChild(pager);
     }
-}
-
-
-// ── Matching (F-10/F-11) ─────────────────────────────────────────────
-
-// AENDERUNG 10.03.2026: Matching nutzt jetzt serverseitige Fingerprint-Config
-async function runMatching() {
-    showLoading();
-    try {
-        var result = await api('/api/match', { method: 'POST' });
-        toast(result.message, 'success');
-        var info = document.getElementById('matching-result-info');
-        if (info) info.textContent = result.matches + ' Matches (Threshold: ' + (result.config && result.config.threshold || '?') + ')';
-        loadMatches();
-    } finally { hideLoading(); }
-}
-
-var currentConfidenceFilter = '';
-var _matchOffset = 0;
-var _matchLimit = 200;
-var _matchTotal = 0;
-
-function filterMatches(btn) {
-    document.querySelectorAll('#confidence-tabs .filter-tab').forEach(function(t) { t.classList.remove('active'); });
-    btn.classList.add('active');
-    currentConfidenceFilter = btn.dataset.confidence;
-    _matchOffset = 0;
-    loadMatches();
-}
-
-// AENDERUNG 10.03.2026: Paginierung statt alle Matches auf einmal laden
-function loadMatchesPage(dir) {
-    if (dir === 'next') _matchOffset += _matchLimit;
-    else _matchOffset = Math.max(0, _matchOffset - _matchLimit);
-    loadMatches();
-}
-
-async function loadMatches() {
-    var url = '/api/matches?min_score=0&limit=' + _matchLimit + '&offset=' + _matchOffset;
-    if (currentConfidenceFilter) url += '&confidence=' + currentConfidenceFilter;
-
-    var anfrage = ++_matchAnfrage;  // BH-40: veraltete Antworten verwerfen
-    try {
-        var data = await api(url);
-        if (anfrage !== _matchAnfrage) return;
-        var rows = data.rows || [];
-        _matchTotal = data.total || 0;
-        // AENDERUNG [19.09.2026]: BH-40 — nach einem neuen Match-Lauf mit
-        // weniger Treffern lag der Offset hinter dem Ende ("201–150 von 150").
-        if (!rows.length && _matchTotal > 0 && _matchOffset > 0) {
-            _matchOffset = Math.floor((_matchTotal - 1) / _matchLimit) * _matchLimit;
-            return loadMatches();
-        }
-        var tbody = document.getElementById('matches-table');
-        clearChildren(tbody);
-
-        // Paginierungs-Info aktualisieren
-        var pagination = document.getElementById('matches-pagination');
-        if (_matchTotal > 0) {
-            pagination.style.display = 'flex';
-            var von = _matchOffset + 1;
-            var bis = Math.min(_matchOffset + rows.length, _matchTotal);
-            document.getElementById('matches-info').textContent =
-                von + '–' + bis + ' von ' + _matchTotal + ' Matches';
-            document.getElementById('matches-prev').disabled = (_matchOffset === 0);
-            document.getElementById('matches-next').disabled = (bis >= _matchTotal);
-        } else {
-            pagination.style.display = 'none';
-        }
-
-        if (!rows.length) {
-            var tr = document.createElement('tr');
-            var td = document.createElement('td');
-            td.colSpan = 9;
-            td.style.textAlign = 'center';
-            td.style.color = 'var(--light-roast)';
-            td.textContent = 'Keine Matches. Fuehren Sie zuerst die Pipeline und das Matching aus.';
-            tr.appendChild(td);
-            tbody.appendChild(tr);
-            return;
-        }
-
-        // AENDERUNG 10.03.2026: Signal-Badges fuer Fingerprint-Matching
-        var signalLabels = {
-            ico: 'ICO', exporter: 'Exporter', project: 'Project',
-            name: 'Name', region: 'Region', lot_number: 'Lot#', cert: 'Cert'
-        };
-
-        var renderMatchBody = function(sortedRows) {
-            clearChildren(tbody);
-            sortedRows.forEach(function(r) {
-                var tr = document.createElement('tr');
-                var scoreClass = r.confidence_level === 'high' ? 'high' : r.confidence_level === 'medium' ? 'medium' : 'low';
-
-                var td1 = document.createElement('td');
-                var bar = document.createElement('div');
-                bar.className = 'score-bar';
-                var fill = document.createElement('div');
-                fill.className = 'score-bar-fill ' + scoreClass;
-                fill.style.width = r.match_score + '%';
-                bar.appendChild(fill);
-                td1.appendChild(bar);
-                var scoreText = document.createElement('span');
-                scoreText.style.fontFamily = "'JetBrains Mono', monospace";
-                scoreText.style.fontSize = '0.82rem';
-                scoreText.style.fontWeight = '500';
-                scoreText.textContent = ' ' + r.match_score.toFixed(1);
-                td1.appendChild(scoreText);
-
-                var td2 = document.createElement('td');
-                var confBadge = document.createElement('span');
-                confBadge.className = 'badge badge-' + scoreClass;
-                confBadge.textContent = r.confidence_level;
-                td2.appendChild(confBadge);
-
-                // Signal-Badges aus match_signals JSON
-                var td3 = document.createElement('td');
-                var signals = {};
-                try { signals = typeof r.match_signals === 'string' ? JSON.parse(r.match_signals) : (r.match_signals || {}); } catch(e) {}
-                Object.keys(signals).forEach(function(key) {
-                    var badge = document.createElement('span');
-                    badge.className = 'signal-badge signal-' + key;
-                    badge.textContent = signalLabels[key] || key;
-                    badge.title = (signalLabels[key] || key) + ': ' + signals[key] + '%';
-                    td3.appendChild(badge);
-                });
-
-                var td4 = document.createElement('td'); td4.textContent = r.roaster_name || '';
-                var td5 = document.createElement('td'); td5.textContent = r.roaster_coffee || '';
-                var td6 = document.createElement('td'); td6.textContent = r.origin_country || '';
-                var td7 = document.createElement('td'); td7.textContent = r.importer_name || '';
-                var td8 = document.createElement('td'); td8.textContent = r.importer_coffee || '';
-
-                var td9 = document.createElement('td');
-                td9.style.fontFamily = "'JetBrains Mono', monospace";
-                td9.style.fontSize = '0.8rem';
-                td9.textContent = r.lot_number || '';
-
-                tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3);
-                tr.appendChild(td4); tr.appendChild(td5); tr.appendChild(td6);
-                tr.appendChild(td7); tr.appendChild(td8); tr.appendChild(td9);
-                tbody.appendChild(tr);
-            });
-        };
-
-        renderMatchBody(rows);
-        var matchTable = tbody.closest('table');
-        if (matchTable) {
-            // AENDERUNG 10.03.2026: Sort/Filter fuer Fingerprint-Matching-Tabelle
-            attachSortHandlers(matchTable, rows,
-                ['match_score', 'confidence_level', null, 'roaster_name', 'roaster_coffee', 'origin_country', 'importer_name', 'importer_coffee', 'lot_number'],
-                renderMatchBody);
-            attachFilterHandlers(matchTable, rows,
-                ['match_score', 'confidence_level', null, 'roaster_name', 'roaster_coffee', 'origin_country', 'importer_name', 'importer_coffee', 'lot_number'],
-                renderMatchBody);
-        }
-    } catch (e) { /* handled */ }
 }
 
 

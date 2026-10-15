@@ -24,7 +24,11 @@ from llm_species import derive_species
 from llm_validation import detect_ico_numbers
 from lot_validator import validate_lot
 from waehrung import in_usd
-from cocoa_lot_fields import COCOA_LOT_COLUMNS, COCOA_LOT_CONTENT_FIELDS
+from cocoa_lot_fields import (
+    COCOA_LOT_COLUMNS,
+    COCOA_LOT_CONTENT_FIELDS,
+    COCOA_LOT_CONTENT_WHERE_SQL,
+)
 # AENDERUNG [25.08.2026]: F-56 — Anreicherung und Dedup liegen jetzt in
 # extract_helpers.py.
 from extract_helpers import (
@@ -40,13 +44,16 @@ logger = logging.getLogger(__name__)
 
 
 @router.post("/api/extract/roasters")
-def extract_roaster_data():
+def extract_roaster_data(cocoa_only: bool = False):
     """F-05: Process roaster_lot_raw -> roaster_lot_clean.
 
     Pipeline: quality gates, normalization, insert, semantic dedup.
     """
     try:
         with get_db() as conn:
+            cocoa_filter = (
+                f" AND ({COCOA_LOT_CONTENT_WHERE_SQL})" if cocoa_only else ""
+            )
             rows = conn.execute(
                 # AENDERUNG [25.08.2026]: F-25b — bereits deduplizierte
                 # Roh-Zeilen ausschliessen, sonst laeuft der Kreislauf weiter.
@@ -55,6 +62,7 @@ def extract_roaster_data():
                 "   AND COALESCE(dedup_skipped, 0) = 0"
                 "   AND id NOT IN (SELECT raw_id FROM roaster_lot_clean"
                 "                  WHERE raw_id IS NOT NULL)"
+                f"{cocoa_filter}"
                 # AENDERUNG [19.09.2026]: BH-14 — keine Lots abgelehnter Domains
                 f"   AND {NICHT_ABGELEHNT_ROESTER}"
             ).fetchall()

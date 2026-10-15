@@ -32,6 +32,14 @@ JS_DIR = Path(__file__).resolve().parent.parent / "static" / "js"
 
 JS_DATEIEN = sorted(JS_DIR.glob("*.js"))
 NODE = shutil.which("node")
+LEGACY_JS_DATEIEN = {
+    "exporters.js",
+    "gapfill.js",
+    "runs_trade.js",
+    "settings_weights.js",
+    "trade.js",
+    "trade_drilldown.js",
+}
 
 
 def test_es_gibt_ueberhaupt_skripte():
@@ -53,10 +61,13 @@ def test_javascript_parst(js_datei):
 
 
 def test_jede_js_datei_ist_eingebunden():
-    """Eine nicht eingebundene Datei faellt sonst lautlos aus."""
+    """Alle aktiven Cocoa-Skripte sind geladen; Legacy-Skripte bleiben inaktiv."""
     markup = baue_index_html()
-    fehlend = [p.name for p in JS_DATEIEN if f"/static/js/{p.name}" not in markup]
-    assert not fehlend, f"Nicht in index.html eingebunden: {', '.join(fehlend)}"
+    aktiv = [p.name for p in JS_DATEIEN if p.name not in LEGACY_JS_DATEIEN]
+    fehlend = [name for name in aktiv if f"/static/js/{name}" not in markup]
+    assert not fehlend, f"Aktive Skripte nicht in index.html eingebunden: {', '.join(fehlend)}"
+    geladen = [name for name in LEGACY_JS_DATEIEN if f"/static/js/{name}" in markup]
+    assert not geladen, f"Legacy-Skripte unerwartet geladen: {', '.join(geladen)}"
 
 
 def test_reihenfolge_der_abhaengigen_skripte():
@@ -75,13 +86,7 @@ def test_reihenfolge_der_abhaengigen_skripte():
         ("polling.js", "pipeline.js"),
         ("polling.js", "normalize.js"),
         ("polling.js", "runs.js"),
-        ("polling.js", "gapfill.js"),
         ("pipeline.js", "normalize.js"),
-        ("trade.js", "trade_drilldown.js"),
-        ("runs.js", "runs_trade.js"),
-        # W2.3: trade.js konsumiert das Polling aus runs_trade.js
-        ("runs_trade.js", "trade.js"),
-        ("settings.js", "settings_weights.js"),
     ):
         pos_a = markup.find(f"/static/js/{zuerst}")
         pos_b = markup.find(f"/static/js/{danach}")

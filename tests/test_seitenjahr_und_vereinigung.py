@@ -55,7 +55,12 @@ def _llm_antwortet(monkeypatch, modul, inhalt: dict):
 
 
 _HUELLE = {"report_year": 2023, "lots": [
-    {"coffee_name": "Huila", "origin_country": "Colombia", "price_fob": 7.4},
+    # AENDERUNG [15.10.2026]: PDF-/Vision-Standard ist CocoaLot; der
+    # CoffeeLot-Zusatz bleibt fuer den separaten Gap-Fill-Test erhalten.
+    {
+        "coffee_name": "Huila", "origin_country": "Colombia", "price_fob": 7.4,
+        "product_source_type": "cooperative", "bean_source_country": "Colombia",
+    },
 ]}
 _URL_OHNE_JAHR = "https://roester.de/transparenz"
 
@@ -73,9 +78,10 @@ def test_direktextraktion_uebernimmt_das_seitenjahr(monkeypatch):
 
 def test_pdf_textpfad_uebernimmt_das_seitenjahr(monkeypatch):
     import llm_vision
+    import vision_text_extraction
 
-    _llm_antwortet(monkeypatch, llm_vision, _HUELLE)
-    monkeypatch.setattr(llm_vision, "_get_active_model", lambda: "x")
+    _llm_antwortet(monkeypatch, vision_text_extraction, _HUELLE)
+    monkeypatch.setattr(vision_text_extraction, "_get_active_model", lambda: "x")
     lots = asyncio.run(llm_vision._extract_lots_from_text(
         "Tabelle ...", _URL_OHNE_JAHR, "Roester"))
     assert [lot.get("report_year") for lot in lots] == [2023]
@@ -83,9 +89,10 @@ def test_pdf_textpfad_uebernimmt_das_seitenjahr(monkeypatch):
 
 def test_pdf_textpfad_gapfill_bewaht_kaffee_schema(monkeypatch):
     import llm_vision
+    import vision_text_extraction
 
-    _llm_antwortet(monkeypatch, llm_vision, _HUELLE)
-    monkeypatch.setattr(llm_vision, "_get_active_model", lambda: "x")
+    _llm_antwortet(monkeypatch, vision_text_extraction, _HUELLE)
+    monkeypatch.setattr(vision_text_extraction, "_get_active_model", lambda: "x")
     lots = asyncio.run(llm_vision._extract_lots_from_text(
         "Tabelle ...", _URL_OHNE_JAHR, "Roester", use_cocoa=False))
     assert lots[0]["coffee_name"] == "Huila"
@@ -105,7 +112,10 @@ def test_bildpfad_uebernimmt_das_seitenjahr(monkeypatch):
 def test_eigenes_lotjahr_hat_vorrang(monkeypatch):
     import vision_llm_call
 
-    huelle = {"report_year": 2023, "lots": [{"coffee_name": "Huila", "report_year": 2021}]}
+    huelle = {"report_year": 2023, "lots": [{
+        "coffee_name": "Huila", "report_year": 2021,
+        "product_source_type": "cooperative", "bean_source_country": "Colombia",
+    }]}
     _llm_antwortet(monkeypatch, vision_llm_call, huelle)
     monkeypatch.setattr(vision_llm_call, "_get_vision_model", lambda: "x")
     lots = asyncio.run(vision_llm_call._call_vision_llm(["data:image/png;base64,AA=="],

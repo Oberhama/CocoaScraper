@@ -105,7 +105,9 @@ class TestWiederholungImVisionAufruf:
     def test_voruebergehender_fehler_wird_wiederholt(self, monkeypatch):
         lots, versuche = self._aufruf(monkeypatch, [
             _Fehler("The operation was aborted", status_code=504),
-            '{"lots": [{"coffee_name": "Huila", "origin_country": "Colombia"}]}',
+            # AENDERUNG [15.10.2026]: Gueltiger Cocoa-Datensatz im Vision-Schema.
+            '{"lots": [{"coffee_name": "Huila", "origin_country": "Colombia", '
+            '"product_source_type": "cooperative", "bean_source_country": "Colombia"}]}',
         ])
         assert versuche == 2, "Der zweite Versuch fand nicht statt"
         assert len(lots) == 1, "Das Ergebnis des zweiten Versuchs ging verloren"
@@ -136,7 +138,8 @@ class TestWiederholungImVisionAufruf:
 
     def test_erfolg_beim_ersten_versuch_ruft_nur_einmal(self, monkeypatch):
         lots, versuche = self._aufruf(monkeypatch, [
-            '{"lots": [{"coffee_name": "Huila", "origin_country": "Colombia"}]}'])
+            '{"lots": [{"coffee_name": "Huila", "origin_country": "Colombia", '
+            '"product_source_type": "cooperative", "bean_source_country": "Colombia"}]}'])
         assert versuche == 1
         assert len(lots) == 1
 

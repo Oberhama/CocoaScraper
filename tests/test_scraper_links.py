@@ -102,7 +102,7 @@ class TestScoreLink:
     def test_pdf_bekommt_zuschlag(self):
         ohne = _score_link("https://roaster.de/report")
         mit = _score_link("https://roaster.de/report.pdf")
-        assert mit == ohne + 15
+        assert mit == ohne + 5
 
     def test_transparenz_wiegt_am_schwersten(self):
         """'transparen' trifft zusaetzlich zum Pfad-Keyword."""
@@ -231,8 +231,8 @@ class TestBewertungIgnoriertDenHost:
 
     def test_pdf_erkennung_nutzt_weiterhin_die_ganze_url(self):
         """Die Endung steht im Pfad, kann aber von einer Query begleitet sein."""
-        assert _score_link("https://x.de/bericht.pdf") >= 15
-        assert _score_link("https://x.de/bericht.pdf?v=2") >= 15
+        assert _score_link("https://x.de/bericht.pdf") == 5
+        assert _score_link("https://x.de/bericht.pdf?v=2") == 5
 
 
 class TestLotNurAlsEigenstaendigesWort:
@@ -240,7 +240,7 @@ class TestLotNurAlsEigenstaendigesWort:
     def test_teilwort_zaehlt_nicht(self, pfad):
         assert _score_link(f"https://roesterei-mueller.de{pfad}") == 0, pfad
 
-    @pytest.mark.parametrize("pfad", ["/lot-42", "/our-lots", "/green-coffee/lot/7"])
+    @pytest.mark.parametrize("pfad", ["/lot-42", "/our-lots", "/cocoa/lot/7"])
     def test_echtes_vorkommen_zaehlt(self, pfad):
         assert _score_link(f"https://roesterei-mueller.de{pfad}") > 0, pfad
 

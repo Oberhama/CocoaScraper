@@ -3,8 +3,8 @@
                 <div class="card-header"><h3>LLM-Modell Konfiguration</h3></div>
                 <div class="card-body">
                     <p style="margin-bottom:1rem;color:var(--light-roast);font-size:0.88rem;">
-                        Waehle das OpenRouter-Modell fuer die LLM-basierte Lot-Extraktion.
-                        Modelle mit <span class="badge badge-success" style="font-size:0.7rem;">Free</span> kosten kein Guthaben.
+                        Waehle das Modell fuer die Extraktion von Kakao-Beschaffungsangaben.
+                        Preis und Verfuegbarkeit haengen vom gewaehlten Anbieter ab.
                     </p>
                     <div class="form-group">
                         <label>Extraktions-Modell</label>
@@ -20,44 +20,6 @@
                                 title="Vergleicht die Modellauswahl live gegen OpenRouter und meldet zurueckgezogene Modelle.">&#128269; Modelle pruefen</button>
                     </div>
                     <div id="settings-model-result" style="margin-top:1rem;"></div>
-                </div>
-            </div>
-
-            <!-- AENDERUNG 05.05.2026: Separates Validierungs-Modell -->
-            <div class="card">
-                <div class="card-header"><h3>Validierungs-Modell (Plausibilisierungs-Pass)</h3></div>
-                <div class="card-body">
-                    <p style="margin-bottom:1rem;color:var(--light-roast);font-size:0.88rem;">
-                        Modell fuer den LLM-Plausibilisierungs-Pass (Normalisierung). Leer lassen um dasselbe Modell wie fuer die Extraktion zu nutzen.
-                    </p>
-                    <div class="form-group">
-                        <label>Validierungs-Modell</label>
-                        <select id="settings-validation-model-select" style="width:100%;padding:0.6rem;border:1px solid rgba(26,18,16,0.12);border-radius:6px;font-size:0.9rem;background:#fff;">
-                            <option value="">Lade Modelle...</option>
-                        </select>
-                    </div>
-                    <div style="margin-top:1rem;">
-                        <button class="btn btn-primary" onclick="saveValidationModel()">Validierungs-Modell speichern</button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- AENDERUNG 05.05.2026: Gap-Fill-Modell konfigurierbar -->
-            <div class="card">
-                <div class="card-header"><h3>Gap-Fill-Modell (Lueckenschluss)</h3></div>
-                <div class="card-body">
-                    <p style="margin-bottom:1rem;color:var(--light-roast);font-size:0.88rem;">
-                        Modell fuer den Datenlücken-Pass. Empfohlen: ein starkes Modell (z.B. Claude Sonnet 4.5 oder GPT-4o) — hier werden nur wirklich leere Felder nachgeschaerft, daher lohnt ein besseres Modell.
-                    </p>
-                    <div class="form-group">
-                        <label>Gap-Fill-Modell</label>
-                        <select id="settings-gapfill-model-select" style="width:100%;padding:0.6rem;border:1px solid rgba(26,18,16,0.12);border-radius:6px;font-size:0.9rem;background:#fff;">
-                            <option value="">Lade Modelle...</option>
-                        </select>
-                    </div>
-                    <div style="margin-top:1rem;">
-                        <button class="btn btn-primary" onclick="saveGapFillModel()">Gap-Fill-Modell speichern</button>
-                    </div>
                 </div>
             </div>
 
@@ -159,59 +121,6 @@
                     <div class="form-help" style="margin-top:0.75rem;">
                         API-Schluessel werden ueber die <code>.env</code>-Datei konfiguriert. Aenderungen erfordern einen Server-Neustart.
                     </div>
-                </div>
-            </div>
-
-            <!-- AENDERUNG 10.03.2026: Matching-Gewichte konfigurierbar -->
-            <div class="card">
-                <div class="card-header"><h3>Matching-Gewichte</h3></div>
-                <div class="card-body">
-                    <p style="margin-bottom:1rem;color:var(--light-roast);font-size:0.88rem;">
-                        Gewichtung der 7 Matching-Signale (Summe = 1.0).
-                    </p>
-                    <div class="form-row-3" id="weight-inputs">
-                        <div class="form-group">
-                            <label>Name</label>
-                            <input type="number" id="w-name" step="0.05" min="0" max="1" value="0.25" oninput="updateWeightSum()">
-                        </div>
-                        <div class="form-group">
-                            <label>Region</label>
-                            <input type="number" id="w-region" step="0.05" min="0" max="1" value="0.15" oninput="updateWeightSum()">
-                        </div>
-                        <div class="form-group">
-                            <label>ICO</label>
-                            <input type="number" id="w-ico" step="0.05" min="0" max="1" value="0.25" oninput="updateWeightSum()">
-                        </div>
-                    </div>
-                    <div class="form-row-3">
-                        <div class="form-group">
-                            <label>Exporter</label>
-                            <input type="number" id="w-exporter" step="0.05" min="0" max="1" value="0.15" oninput="updateWeightSum()">
-                        </div>
-                        <div class="form-group">
-                            <label>Projekt</label>
-                            <input type="number" id="w-project" step="0.05" min="0" max="1" value="0.10" oninput="updateWeightSum()">
-                        </div>
-                        <div class="form-group">
-                            <label>Lot#</label>
-                            <input type="number" id="w-lot_number" step="0.05" min="0" max="1" value="0.05" oninput="updateWeightSum()">
-                        </div>
-                    </div>
-                    <div class="form-row-3">
-                        <div class="form-group">
-                            <label>Zertifizierung</label>
-                            <input type="number" id="w-cert" step="0.05" min="0" max="1" value="0.05" oninput="updateWeightSum()">
-                        </div>
-                        <div class="form-group">
-                            <label>Schwellenwert (0-100)</label>
-                            <input type="number" id="w-threshold" step="1" min="0" max="100" value="55">
-                        </div>
-                        <div class="form-group" style="display:flex;align-items:flex-end;gap:0.5rem;">
-                            <button class="btn btn-primary" onclick="saveMatchWeights()">Speichern</button>
-                            <button class="btn btn-secondary" onclick="resetMatchWeights()">Standard</button>
-                        </div>
-                    </div>
-                    <div id="weight-sum-info" style="margin-top:0.5rem;font-size:0.82rem;color:var(--light-roast);"></div>
                 </div>
             </div>
 

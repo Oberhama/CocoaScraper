@@ -14,7 +14,7 @@ CSCTS automates the collection of cocoa sourcing data from Swiss chocolate produ
 ## Architecture
 
 ```
-[Brave / Exa Search] → [chocolate producer domains] → [Crawl4AI + LLM] → [roaster_lot_raw] → [Clean Pipeline] → [roaster_lot_clean]
+[Brave / Exa Search] → [chocolate producer domains] → [Crawl4AI + LLM] → [cocoa records in roaster_lot_raw] → [Cocoa clean-up] → [cocoa records in roaster_lot_clean]
                                               │
                                         Playwright-based crawling
                                         (JS rendering, dynamic pages)
@@ -89,23 +89,27 @@ Open `http://localhost:8008` in your browser.
 
 ## Pipeline
 
-The web UI provides buttons for each step:
+The active web interface is the Cocoa workflow. Kaffee-spezifische Tabellen
+und bisherige Trade-Daten bleiben aus Kompatibilitaetsgruenden in der
+Datenbank, werden aber nicht in die Kakao-Pipeline uebernommen.
 
 | Step | Action | Description |
 |------|--------|-------------|
-| 0 | Search Roasters | Find roaster domains via Brave/Exa |
-| 1 | Crawl (LLM) | Extract lots using Crawl4AI + configured LLM |
-| 2 | Extract Roasters | Clean and normalize raw lot data |
-| 3 | Normalize | Units, country names, species |
-| 4 | Match | Multi-signal fingerprint matching |
-| 5 | Explore | Browse lots, filter by country/roaster/year |
-| 6 | Trade Data | Enrich exporters via Comtrade/ICO/Trase/CECAFE/UCDA |
+| 0 | Producer domains | Manage Swiss chocolate-producer domains |
+| 1 | Crawl (LLM) | Extract only manufacturer-reported cocoa sourcing data |
+| 2 | Cocoa clean-up | Transfer cocoa records to clean data and normalize reported countries |
+| 3 | Explore | Browse reported cocoa origins, regions, labels, quantities and prices |
+| 4 | CSV export | Download only cocoa sourcing records |
+
+The crawl does not infer unreported supply-chain intermediaries or split
+multi-country origin statements into unsupported country-level transactions.
+The full SQLite archive also retains legacy coffee and trade data.
 
 ## LLM Extraction
 
 The LLM-based crawl (`llm_scraper.py`) extracts structured lot data:
 
-- **Schema-based extraction**: Pydantic models ensure structured output (coffee name, origin, FOB price, volume, ICO number, report year)
+- **Schema-based extraction**: Pydantic models capture manufacturer-reported cocoa sourcing, including origin, labels, quantities, prices and report year
 - **Context-aware**: LLM understands page context — distinguishes retail pages from transparency reports
 - **2-level link discovery**: Automatically finds transparency report links from blog indexes
 - **Year tracking**: Extracts report year per lot for year-over-year analysis

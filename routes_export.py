@@ -24,6 +24,7 @@ from starlette.background import BackgroundTask
 import database
 from database import get_db
 from helpers import log_audit, rows_to_csv, safe_table
+from cocoa_lot_fields import COCOA_LOT_COLUMNS, COCOA_LOT_CONTENT_WHERE_SQL
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -76,6 +77,31 @@ def export_csv():
         content=zip_buffer.getvalue(),
         media_type="application/zip",
         headers={"Content-Disposition": f"attachment; filename=cscts_export_{timestamp}.zip"},
+    )
+
+
+@router.get("/api/export/cocoa.csv")
+def export_cocoa_csv():
+    """Exportiert ausschliesslich Cocoa-Beschaffungseintraege als CSV."""
+    metadata_columns = (
+        "id", "report_year", "project_name", "lot_number", "exporter_name",
+        "source_url",
+    )
+    export_columns = ("company", *COCOA_LOT_COLUMNS[1:], *metadata_columns)
+    columns_sql = ", ".join(export_columns)
+    with get_db() as conn:
+        rows = conn.execute(
+            f"SELECT {columns_sql} FROM roaster_lot_clean "
+            f"WHERE ({COCOA_LOT_CONTENT_WHERE_SQL}) "
+            "ORDER BY report_year DESC, company, id"
+        ).fetchall()
+    log_audit("cocoa_csv_export", f"{len(rows)} cocoa sourcing records")
+    return Response(
+        content=rows_to_csv(rows),
+        media_type="text/csv",
+        headers={
+            "Content-Disposition": 'attachment; filename="cocoa_sourcing.csv"'
+        },
     )
 
 
@@ -150,4 +176,3 @@ def _loesche_datei(pfad: str) -> None:
         os.unlink(pfad)
     except OSError as exc:
         logger.warning("Temp-Export nicht geloescht (%s): %s", pfad, exc)
-

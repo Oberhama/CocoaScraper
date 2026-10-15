@@ -15,6 +15,7 @@ var _panelRoutes = [];
 var _gatewayRoutes = [];
 
 function _buildModelSelect(selectEl, allModels, customModels, currentValue, withEmpty) {
+    if (!selectEl) return;
     clearChildren(selectEl);
     if (withEmpty) {
         var emptyOpt = document.createElement('option');
@@ -177,15 +178,10 @@ async function loadSettings() {
         _gatewayRoutes = gateway.routen || [];
 
         var currentModel = settings.llm_model || '';
-        var validationModel = settings.validation_model || '';
         var visionModel = settings.vision_model || '';
         var fallbackModels = Array.isArray(settings.fallback_models) ? settings.fallback_models : [];
 
-        var gapFillModel = settings.gap_fill_model || '';
-
         _buildModelSelect(document.getElementById('settings-model-select'), models, customModels, currentModel, false);
-        _buildModelSelect(document.getElementById('settings-validation-model-select'), models, customModels, validationModel, true);
-        _buildModelSelect(document.getElementById('settings-gapfill-model-select'), models, customModels, gapFillModel, false);
         _buildModelSelect(document.getElementById('settings-vision-model-select'), models, customModels, visionModel, false);
         _renderFallbackList(models, customModels, fallbackModels);
         _renderCustomModelsTable(customModels);
@@ -205,12 +201,9 @@ async function loadSettings() {
               hint: keys.brave_api_key ? '(aus .env geladen)' : 'nicht gesetzt — Domain-Suche eingeschraenkt' },
             { label: 'Exa API Key', ok: !!keys.exa_api_key,
               hint: keys.exa_api_key ? '(aus .env geladen)' : 'nicht gesetzt — Domain-Suche eingeschraenkt' },
-            { label: 'Comtrade API Key', ok: !!keys.comtrade_api_key,
-              hint: keys.comtrade_api_key ? '(aus .env geladen)' : 'nicht gesetzt — nur Preview-Endpoint' },
             { label: 'LlamaParse API Key', ok: !!keys.llama_cloud_api_key,
               hint: keys.llama_cloud_api_key ? '(aus .env geladen)' : 'nicht gesetzt — PDF-Stage 2 inaktiv' },
             { label: 'Extraktions-Modell', ok: !!currentModel, hint: currentModel || 'nicht gesetzt' },
-            { label: 'Validierungs-Modell', ok: !!validationModel, hint: validationModel || '(wie Extraktion)' },
             { label: 'Vision-Modell', ok: !!visionModel, hint: visionModel || '(Standard: gemini-2.5-flash-lite)' },
             { label: 'RoutingPanel lokal', ok: panelBekannt && !!panel.konfiguriert && _panelRoutes.length > 0,
               hint: !panelBekannt
@@ -241,9 +234,6 @@ async function loadSettings() {
 
         // Clear result area
         clearChildren(document.getElementById('settings-model-result'));
-
-        // AENDERUNG 10.03.2026: Matching-Gewichte laden
-        loadMatchWeights();
 
     } catch (e) { /* api() zeigt Toast */ }
 }

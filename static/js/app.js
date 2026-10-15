@@ -227,13 +227,8 @@ document.querySelectorAll('.nav-item[data-page]').forEach(item => {
     });
 });
 
-// AENDERUNG [30.08.2026]: W2.5 des Fixplans — EINE Registry statt drei
-// getrennt gepflegter Listen derselben 14 Seiten (Titel-Map, loadPageData-
-// Switch, frontend_assembly.SEITEN). SEITEN in frontend_assembly.py bleibt
-// die fuehrende Quelle; tests/test_frontend_assembly.py haelt diese
-// Registry dagegen. `load: null` heisst: die Seite arbeitet rein ueber
-// onclick-Handler und laedt nichts beim Betreten (pipeline, ico-detection,
-// export) — das ist gewollt, kein Versehen.
+// Die Registry enthaelt nur Seiten des Cocoa-Arbeitsablaufs. Legacy-Kaffee-
+// Tabellen und Endpoints bleiben fuer Altbestand erhalten.
 // Loader als Closures, weil die Zielfunktionen erst in spaeter geladenen
 // Dateien definiert werden.
 var PAGE_REGISTRY = {
@@ -241,21 +236,13 @@ var PAGE_REGISTRY = {
                           load: function() { loadStats(); loadAuditLog(); } },
     'chocolate-producer-domains': { title: 'Chocolate Producer Domains',
                           load: function() { loadDomains('chocolate-producer'); } },
-    'pipeline':         { title: 'Crawling & Extraktion (F-02 bis F-09)',
+    'pipeline':         { title: 'Kakao-Crawling & Extraktion',
                           load: null },
-    'normalization':    { title: 'Normalisierung (F-12/F-13)',
-                          load: function() { loadValidationSummary(); loadGapFillPreview(); } },
+    'normalization':    { title: 'Kakao-Laendernormalisierung',
+                          load: null },
     'data-explorer':    { title: 'Daten-Explorer',
                           load: function() { loadExplorerData(); } },
-    'matching':         { title: 'Fingerprint Matching (F-10/F-11)',
-                          load: function() { loadMatches(); } },
-    'exporter-mapping': { title: 'Exporter Mapping',
-                          load: function() { loadExporterMappings(); } },
-    'trade-data':       { title: 'Trade-Daten (Exporter/Trader)',
-                          load: function() { loadTradeSummary(); } },
-    'ico-detection':    { title: 'ICO-Erkennung (F-18)',
-                          load: null },
-    'export':           { title: 'Datenexport (F-14/F-15)',
+    'export':           { title: 'Kakao-Datenexport',
                           load: null },
     'runs':             { title: 'Crawl-Runs',
                           load: function() { loadRunsPage(); } },
@@ -345,11 +332,9 @@ async function loadStats() {
         clearChildren(grid);
 
         var cards = [
-            { label: 'Chocolate Producer Domains', value: s.chocolate_producer_domains, accent: 'amber' },
-            { label: 'Legacy coffee lots (Clean)', value: s.roaster_lot_clean, accent: 'sage' },
-            { label: 'Matches gesamt', value: s.lot_match, accent: 'sage' },
-            { label: 'High Confidence', value: s.match_high, accent: 'sage' },
-            { label: 'Medium Confidence', value: s.match_medium, accent: 'amber' },
+            { label: 'Schokoladenhersteller', value: s.chocolate_producer_domains, accent: 'amber' },
+            { label: 'Kakao-Rohangaben', value: s.cocoa_sourcing_raw, accent: 'sage' },
+            { label: 'Kakao-Datensaetze', value: s.cocoa_sourcing_clean, accent: 'sage' },
             { label: 'Fehler (24h)', value: s.errors_24h, accent: 'berry' },
         ];
 

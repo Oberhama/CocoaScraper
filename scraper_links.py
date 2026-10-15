@@ -23,22 +23,24 @@ logger = logging.getLogger(__name__)
 
 # ── Constants ────────────────────────────────────────────────────────────────
 
-MAX_HTML_PAGES_PER_DOMAIN = 15
-MAX_PDFS_PER_DOMAIN = 10
+MAX_HTML_PAGES_PER_DOMAIN = 8
+MAX_PDFS_PER_DOMAIN = 5
 # AENDERUNG [19.09.2026]: BH-03 — hoechstens so viele HTTP-Abrufe fuer die
 # proaktive PDF-Suche je Domain (vorher: einer je passendem Link, ungedeckelt).
-MAX_HTTP_DISCOVERY = 10
-# Timeout auf 1800s — Domains mit vielen PDFs (avenir-kaffee.de)
-# brauchen ~2-3 Min pro PDF fuer Vision-Extraktion, bei 10 PDFs = ~25 Min
-DOMAIN_CRAWL_TIMEOUT = 1800      # 30 Min pro Domain
+MAX_HTTP_DISCOVERY = 5
+DOMAIN_CRAWL_TIMEOUT = 900       # 15 Min pro Domain
 LINK_DISCOVERY_TIMEOUT = 60      # Link-Discovery ohne LLM
 
-# "transparent" hinzugefuegt (z!=t Mismatch bei Pfaden)
+# Kakao-Berichtsseiten priorisieren und generische Produktseiten aussortieren.
 RELEVANT_PATH_KEYWORDS = [
-    "transparency", "sourcing", "green-coffee", "origin", "report", "traceability",
-    "supply", "lot", "offering", "coffee", "farm", "producer", "importeur",
-    "transparenz", "transparent", "herkunft", "angebot",
+    "cocoa", "cacao", "sourcing", "origin", "report", "traceability",
+    "supply", "farm", "farmer", "producer", "transparency", "sustainability",
+    "sustainable", "bean", "deforestation", "cooperative", "procurement",
+    "lot",
+    "lieferkette", "herkunft", "nachhaltigkeit", "transparenz",
+    "approvisionnement", "durabilite", "origen", "abastecimiento",
 ]
+MIN_RELEVANCE_SCORE = 10
 
 SKIP_PATH_PATTERNS = [
     "/collections/", "/products/", "/product/", "/product-category/", "/cart",
@@ -48,25 +50,12 @@ SKIP_PATH_PATTERNS = [
     "/subscription", "/gift-card", "/merch",
 ]
 
-# AENDERUNG [25.08.2026]: Nur noch SPEZIFISCHE Stichworte heben ein Skip-Muster auf.
-# Root Cause: Die Ausnahme "Relevanz schlaegt Skip" pruefte gegen die gesamte
-# Liste RELEVANT_PATH_KEYWORDS — und die enthaelt "coffee". Auf der Website
-# eines Kaffeeroesters steht "coffee" in nahezu jedem Pfad, womit ALLE 26
-# Skip-Muster wirkungslos wurden.
-# Gemessen am 25.08.2026 an libertybeanscoffee.com: der Crawl verbrauchte sein
-# Seitenbudget auf vier /product/-Seiten, /my-account, /blog und
-# /start-a-fundraiser und lieferte null Lots.
-# Die Ausnahme selbst bleibt noetig — Transparenzberichte liegen haeufig unter
-# /blog/ oder /news/. Sie darf aber nur greifen, wenn der Pfad ein Wort
-# enthaelt, das auf einer Verkaufs- oder Kontoseite praktisch nie vorkommt.
+# Nur konkrete Beschaffungs- und Berichtsbegriffe heben Shop-Skip-Muster auf.
 SKIP_OVERRIDE_KEYWORDS = [
-    "transparency", "transparenz", "transparent", "traceability",
-    "sourcing", "herkunft", "report",
+    "sourcing", "transparency", "transparenz", "traceability",
+    "herkunft", "report", "sustainability",
+    "nachhaltigkeit", "approvisionnement",
 ]
-# Bewusst NICHT dabei: "green-coffee". Es benennt die Ware, nicht die
-# Offenlegung, und traf im Test prompt /products/green-coffee-sampler — also
-# genau die Sorte Verkaufsseite, die uebersprungen werden soll. Fuer die
-# Bewertung zaehlt es weiterhin (RELEVANT_PATH_KEYWORDS).
 
 # AENDERUNG [25.08.2026]: "lot" nur als eigenstaendiges Wort suchen.
 # Mit drei Zeichen trifft es sonst mitten im Wort: /pilot-programm, /ballot,
@@ -131,9 +120,7 @@ def _is_relevant_link(href: str, base_domain: str) -> bool:
         return False
 
     # Skip-Muster, aber ein SPEZIFISCHES Relevanz-Stichwort hebt sie auf.
-    # Bewusst nicht die vollstaendige Stichwortliste (siehe
-    # SKIP_OVERRIDE_KEYWORDS): "coffee" allein machte alle Skip-Muster
-    # wirkungslos.
+    # Bewusst nur konkrete Cocoa-Begriffe siehe SKIP_OVERRIDE_KEYWORDS.
     is_skippable = any(_skip_trifft(skip, path) for skip in SKIP_PATH_PATTERNS)
     if is_skippable and not any(
         _stichwort_trifft(kw, path) for kw in SKIP_OVERRIDE_KEYWORDS
@@ -159,13 +146,13 @@ def _score_link(href: str, text: str = "", context: str = "") -> int:
     for keyword in RELEVANT_PATH_KEYWORDS:
         if _stichwort_trifft(keyword, bewertbar):
             score += 10
-    # Die PDF-Pruefung braucht die vollstaendige URL (Endung bzw. Query).
+    # PDFs erhalten nur einen kleinen Zusatzscore; beliebige PDFs gelangen
+    # damit nicht allein durch ihr Dateiformat in die Crawl-Queue.
     if _url_path_is_pdf(href):
-        score += 15
+        score += 5
     if re.search(r'transparen', bewertbar):
         score += 20
     if re.search(r'20[1-3]\d', bewertbar):
         score += 5
 
     return score
-

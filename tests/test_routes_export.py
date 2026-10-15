@@ -24,6 +24,7 @@ from routes_export import (
     DOWNLOADABLE_TABLES,
     EXPORT_TABLES,
     download_csv,
+    export_cocoa_csv,
     export_csv,
     export_sqlite,
 )
@@ -78,6 +79,37 @@ class TestExportCsv:
             with get_db() as conn:
                 conn.execute("DELETE FROM roaster_lot_clean"
                              " WHERE source_url = 'https://x.de/export'")
+
+    def test_cocoa_csv_enthaelt_nur_kakao_beschaffungseintraege(self):
+        with get_db() as conn:
+            conn.execute(
+                "INSERT INTO roaster_lot_clean (company, roaster_name, origin_country,"
+                " coffee_name, product_type, bean_source_country, source_url)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                ("Kakaohersteller", "Kakaohersteller", "Ghana", "Altbestand", None, None,
+                 "https://x.de/cocoa-export-legacy"),
+            )
+            conn.execute(
+                "INSERT INTO roaster_lot_clean (company, roaster_name, origin_country,"
+                " coffee_name, product_type, bean_source_country, source_url)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                ("Schokoladenhaus", "Schokoladenhaus", None, None, "cocoa_beans", "Ghana",
+                 "https://x.de/cocoa-export-current"),
+            )
+        try:
+            antwort = export_cocoa_csv()
+            inhalt = antwort.body.decode("utf-8")
+            assert antwort.media_type == "text/csv"
+            assert "Schokoladenhaus" in inhalt
+            assert "Kakaohersteller" not in inhalt
+            assert "coffee_name" not in inhalt.splitlines()[0]
+        finally:
+            with get_db() as conn:
+                conn.execute(
+                    "DELETE FROM roaster_lot_clean WHERE source_url IN (?, ?)",
+                    ("https://x.de/cocoa-export-legacy",
+                     "https://x.de/cocoa-export-current"),
+                )
 
     def test_export_wird_protokolliert(self):
         export_csv()
