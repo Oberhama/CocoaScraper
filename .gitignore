@@ -43,3 +43,5 @@ data/
 
 # Claude
 .claude/
+
+api_keys.env
