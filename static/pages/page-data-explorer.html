@@ -6,6 +6,10 @@
                 <div class="card-header">
                     <h3 id="explorer-title">Kakao-Beschaffungsangaben</h3>
                     <span class="badge badge-success" id="explorer-count">0</span>
+                    <div class="btn-group" id="explorer-actions">
+                        <button class="btn btn-primary btn-sm" onclick="saveCocoaRun()">&#8681; Als CSV speichern</button>
+                        <button class="btn btn-secondary btn-sm" onclick="clearCocoaData()">Tabelle leeren</button>
+                    </div>
                 </div>
                 <div class="card-body" id="cocoa-table-note">
                     Jede Zeile zeigt einen vom Hersteller berichteten Beschaffungs- oder Herkunftseintrag.

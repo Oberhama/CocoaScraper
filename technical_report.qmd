@@ -176,6 +176,14 @@ The table of the target data in this research should contain one data point for 
 
 ## AI Webscraping
 
+Choice of domains: to make results more comparable between models, the list of domains remains is selected in the beginning and not changed later. Domains are found through search and selection of results. DESCRIBE THAT PROCESS HERE! APPEND LIST OF DOMAINS:
+
+- Find domains with what search entries? - programmed ones, plus swiss chocolate homepage, schweizer chocolatier homepage, chocolatier suisse homepage
+
+- vom llm prüfen lassen, false positives entfernen, nicht prüfbare von hand prüfen und approven/entfernen.
+
+- resultierende Liste: 27 hersteller domains See Appendix
+
 The workflow adapts an existing AI-based web-scraping method for coffee supply chains to cocoa. It searches eligible company websites for sourcing information, extracts records from relevant pages and reports with a language model, and stores the results as structured data. The extraction schema follows the attributes defined above and keeps the direct supplier's location separate from the origin of the cocoa beans. It also retains project, lot, exporter, certification, and report-year metadata for traceability and matching.
 
 The crawler processes page text and can use images and PDF reports as additional sources. PDFs are first processed for machine-readable text; image-based extraction is used when the text does not yield sufficient records. The same cocoa schema is used across these extraction routes. Unknown values are left empty rather than inferred, and certification labels are recorded only when the source links them to a supplier or product.
@@ -187,6 +195,24 @@ Extracted records are saved in a raw data table with their source URL and source
 Candidate domains are discovered through Brave Search and Exa using predefined queries in German, English, French, and Italian, or a user-supplied query. The searches target Swiss manufacturers of consumer chocolate and information about cocoa sourcing and supply-chain transparency. Results are reduced to unique, valid domains; blocked domains are excluded and previously stored domains are flagged. An LLM reviewer assesses each candidate based on the website title, metadata, and a short text sample. A domain is approved when it represents a Swiss manufacturer or brand owner of finished consumer chocolate products; evidence of cocoa sourcing is not required at this screening stage. Review decisions can be corrected manually.
 
 ## Model evaluation
+
+### Model selection
+
+The following models are tested in this study. Criteria: generally cheap and modern, from USA, China, Europe.
+
+- DeepSeek 4.1 (0.07/0.5 \$/M); deepseek/deepseek-v4.1-flash
+
+- Nemotron 3.5 Lightning (NVIDIA) (0.025/0.12 \$/M); nvidia/nemotron-3.5-lightning
+
+- Mistral Medium 3.1 (Mistral) (0.4/2 \$/M); mistralai/mistral-medium-3.1
+
+- GPT-6 Luna (OpenAI) (0.1/0.5 \$/M); openai/gpt-6-luna
+
+- Gemini Flash (Google) (3.8: 0.75/3.75 \$/M); google/gemini-3.8-flash
+
+#### Vision model (fixed)
+
+For reading images and PDFs, all runs use the same vision model: Gemini 2.5 Flash Lite (Google); google/gemini-2.5-flash-lite. It is cheap and, according to Google, well suited for this task. We expect the sustainability reports to be clearly legible PDFs, so a lightweight model should be sufficient. Because the vision model stays fixed, differences between runs come from the tested extraction model only.
 
 ### data deviation in same model repetition
 
@@ -208,7 +234,17 @@ best process model
 
 best AI model
 
-# Discussion
+## Result Log
+
+**Run 1: DeepSeek V4.1 Flash (Extraktion), Gemini 2.5 Flash Lite (Vision)** (`DeepSeek_DeepSeek_4_1_Flash_run_1.csv`). Dauer 52 min, 36 Lots (8 Duplikate verworfen) aus 7 Domains; 24 von 27 Domains ausgewertet. Ausfaelle: nestle.com, nestle.ch, halba.ch (Anti-Bot-Schutz, modellunabhaengig). Fehler: 8 Vision-Aufrufe scheiterten am Rate-Limit des Providers (nach 2 Versuchen), 1 Vision-Antwort wurde an der Tokengrenze abgeschnitten, 1 Seiten-Timeout (180 s). Preis, Menge und Volumen sind in allen 36 Lots leer.
+
+**Run 2: Nemotron 3.5 Lightning (Extraktion), Gemini 2.5 Flash Lite (Vision)**. Dauer 70 min, nur 5 Lots (3 Duplikate verworfen) aus 4 Firmennamen; 21 von 27 Domains ausgewertet. Zusaetzliche Ausfaelle gegenueber Run 1: lindt-spruengli.com (Domain-Timeout nach 900 s, 0 Lots), maestrani.ch und camillebloch.ch (Extraktionsfehler: Verbindungsabbruch). Fehler: 7 Seiten-Timeouts (180 s) statt 1, 6 Vision-Rate-Limits. Nemotron war langsamer und lieferte weniger, die Ursache ist nicht abschliessend geklaert (Timeouts vermutlich Modell-Latenz).
+
+**Run 3: Mistral Medium 3.1 (Extraktion), Gemini 2.5 Flash Lite (Vision)** (22.10.2026-23.10.2026, 07:17-07:36 UTC). Dauer 19 min, 69 Lots (5 Duplikate verworfen) mit 18 verschiedenen Firmennamen; 23 von 27 Domains ausgewertet. Ausfaelle sind dieselben vier Anti-Bot-Domains (nestle.com, nestle.ch, halba.ch, maestrani.ch). Es gab weder Seiten-Timeouts noch Vision-Rate-Limits, nur 1 abgeschnittene Vision-Antwort. Mistral war mit Abstand am schnellsten und lieferte die meisten Lots; viele Firmennamen kommen in mehreren Schreibweisen vor (z. B. Felchlin 13 + 12, Laederach 10 + 7), die Zahl enthaelt daher Dubletten.
+
+**Run 4: GPT-6 Luna (Extraktion), Gemini 2.5 Flash Lite (Vision)** (`OpenAI_GPT_6_Luna_run_1.csv`, 23.10.2026, 07:39-08:05 UTC). Dauer 26 min, 38 Lots (3 Duplikate verworfen) mit 12 Firmennamen; 23 von 27 Domains ausgewertet, dieselben vier Anti-Bot-Domains fielen aus. Fehler: 2 Vision-Rate-Limits und 1 abgeschnittene Vision-Antwort, keine Seiten-Timeouts. Auch hier tauchen Firmen doppelt auf (Felchlin 11 + 10, Laederach 2 + 2). GPT-6 Luna lieferte mit 38 Lots etwa so viel wie DeepSeek (36), brauchte aber weniger Zeit (26 statt 52 min); Mistral blieb mit 69 Lots vorn.
+
+**Run 5: Gemini 3.8 Flash (Extraktion), Gemini 2.5 Flash Lite (Vision)** (`Google_Gemini_3_8_Flash_run_1.csv`, 23.10.2026, 08:12-09:07 UTC). Dauer 55 min, 21 Lots (6 Duplikate verworfen) mit 7 Firmennamen; 24 von 27 Domains ausgewertet, nur nestle.com, nestle.ch und halba.ch fielen aus (maestrani.ch lieferte als einziger Lauf eine auswertbare Seite). Fehler: 2 Seiten-Timeouts (180 s), 2 Vision-Rate-Limits, 1 abgeschnittene Vision-Antwort. Gemini 3.8 Flash war das zweitlangsamste Modell und lieferte nach Nemotron die wenigsten Lots; 14 der 21 Lots stammen von Felchlin (in zwei Schreibweisen).# Discussion
 
 The results indicate ...
 
@@ -217,3 +253,37 @@ The results indicate ...
 The main conclusions of this analysis are ...
 
 # References
+
+# Appendix 1: List of Domains
+
+Chocolate-producer domains used for the crawl (n = 27, all reviewed and approved; status as of 22.10.2026).
+
+| \#  | Domain                   |
+|-----|--------------------------|
+| 1   | aeschbach-chocolatier.ch |
+| 2   | camillebloch.ch          |
+| 3   | casa-nobile.ch           |
+| 4   | chocochalet.ch           |
+| 5   | chocolat-auer.ch         |
+| 6   | chocolatstella.ch        |
+| 7   | cloechocolaterie.ch      |
+| 8   | emmentaler-backwaren.ch  |
+| 9   | felchlin.com             |
+| 10  | halba.ch                 |
+| 11  | idilio.ch                |
+| 12  | labonbonniere.ch         |
+| 13  | laderach.com             |
+| 14  | lindt-spruengli.com      |
+| 15  | maestrani.ch             |
+| 16  | manuel.swiss             |
+| 17  | maxchocolatier.com       |
+| 18  | nestle.ch                |
+| 19  | nestle.com               |
+| 20  | orfeve.com               |
+| 21  | pralinenliebe.ch         |
+| 22  | schoeki.ch               |
+| 23  | swisschocolate.ch        |
+| 24  | swiss-chocolate.ch       |
+| 25  | teuscher.com             |
+| 26  | vanini.swiss             |
+| 27  | villars.com              |

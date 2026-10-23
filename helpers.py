@@ -86,14 +86,16 @@ def _entschaerfe_csv_wert(wert):
     return wert
 
 
-def rows_to_csv(rows) -> str:
+def rows_to_csv(rows, delimiter: str = ",") -> str:
     """Serialisiert sqlite3.Row-Zeilen als CSV-String (Header = Spaltennamen)."""
+    # AENDERUNG [22.10.2026]: Trennzeichen waehlbar (Modellvergleich nutzt ";").
     import csv
     import io
 
     output = io.StringIO()
     if rows:
-        writer = csv.DictWriter(output, fieldnames=rows[0].keys())
+        writer = csv.DictWriter(output, fieldnames=rows[0].keys(),
+                                delimiter=delimiter)
         writer.writeheader()
         writer.writerows(
             {k: _entschaerfe_csv_wert(v) for k, v in dict(row).items()}

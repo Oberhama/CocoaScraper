@@ -230,7 +230,9 @@ async function loadSettings() {
         });
 
         // Models overview table
-        renderModelsTable(models, currentModel);
+        // AENDERUNG [22.10.2026]: eigene Modelle in der Uebersicht mitfuehren,
+        // sonst waren sie dort nicht waehlbar (nur der Katalog wurde gerendert).
+        renderModelsTable(models.concat(customModels), currentModel);
 
         // Clear result area
         clearChildren(document.getElementById('settings-model-result'));

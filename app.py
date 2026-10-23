@@ -60,6 +60,8 @@ from urllib.parse import urlparse
 from dotenv import load_dotenv
 
 load_dotenv()
+# AENDERUNG [22.10.2026]: Keys liegen lokal in api_keys.env statt .env
+load_dotenv("api_keys.env")
 
 from fastapi import FastAPI, Request
 from starlette.middleware.trustedhost import TrustedHostMiddleware

@@ -69,6 +69,28 @@ async function loadExplorerData() {
     } catch (e) { /* handled */ }
 }
 
+// AENDERUNG [22.10.2026]: Speichern und Leeren fuer den Modellvergleich.
+async function saveCocoaRun() {
+    showLoading();
+    try {
+        var r = await api('/api/export/cocoa/save', { method: 'POST' });
+        toast(r.rows + ' Eintraege gespeichert: ' + r.path, 'success');
+    } catch (e) { /* api() zeigt Toast */ } finally { hideLoading(); }
+}
+
+async function clearCocoaData() {
+    if (!confirm('Alle Kakao-Rohangaben und -Datensaetze loeschen und die Domains '
+        + 'wieder als "nicht gecrawlt" markieren? Zuvor als CSV speichern!')) return;
+    showLoading();
+    try {
+        await api('/api/pipeline/rescrape?scope=producer', { method: 'POST' });
+        toast('Kakao-Tabellen geleert.', 'success');
+        explorerPage = 0;
+        loadExplorerData();
+        if (typeof loadStats === 'function') loadStats();
+    } catch (e) { /* api() zeigt Toast */ } finally { hideLoading(); }
+}
+
 /** Render a single cell in the explorer table based on column key. */
 function _renderExplorerCell(td, col, val) {
     if (col === 'individual_transaction_reported') {

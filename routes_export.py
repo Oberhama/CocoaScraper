@@ -8,8 +8,10 @@ Beschreibung: Export-Endpoints (F-14 CSV/ZIP, F-15 SQLite-Download).
 # AENDERUNG 10.06.2026: Neue Datei — Export-Endpoints aus routes_data.py
 
 import io
+import json
 import logging
 import os
+import re
 import sqlite3
 import tempfile
 import zipfile
@@ -80,9 +82,8 @@ def export_csv():
     )
 
 
-@router.get("/api/export/cocoa.csv")
-def export_cocoa_csv():
-    """Exportiert ausschliesslich Cocoa-Beschaffungseintraege als CSV."""
+def _lade_cocoa_zeilen() -> list:
+    """Liest die bereinigten Cocoa-Beschaffungseintraege fuer den CSV-Export."""
     metadata_columns = (
         "id", "report_year", "project_name", "lot_number", "exporter_name",
         "source_url",
@@ -90,11 +91,87 @@ def export_cocoa_csv():
     export_columns = ("company", *COCOA_LOT_COLUMNS[1:], *metadata_columns)
     columns_sql = ", ".join(export_columns)
     with get_db() as conn:
-        rows = conn.execute(
+        return conn.execute(
             f"SELECT {columns_sql} FROM roaster_lot_clean "
             f"WHERE ({COCOA_LOT_CONTENT_WHERE_SQL}) "
             "ORDER BY report_year DESC, company, id"
         ).fetchall()
+
+
+# AENDERUNG [22.10.2026]: Ergebnisse je Modell im Projektordner ablegen.
+# Fuer den Modellvergleich muss jeder Lauf nach "<Modellname>_run_<n>.csv"
+# gespeichert werden; die Nummer zaehlt je Modell hoch.
+RESULTS_DIR = os.path.join(os.path.dirname(__file__), "results")
+
+
+def _modellname_fuer_dateiname() -> str:
+    """Anzeigename des aktiven Extraktions-Modells, dateinamentauglich."""
+    from llm_config import _get_active_model
+    from lookup_data import OPENROUTER_MODELS
+
+    model_id = _get_active_model()
+    with get_db() as conn:
+        row = conn.execute(
+            "SELECT value FROM app_settings WHERE key = 'custom_models'"
+        ).fetchone()
+    try:
+        eigene = json.loads(row["value"]) if row and row["value"] else []
+    except ValueError:
+        eigene = []
+    anzeigename = next(
+        (m["name"] for m in [*eigene, *OPENROUTER_MODELS] if m.get("id") == model_id),
+        model_id,
+    )
+    name = re.sub(r"[^A-Za-z0-9]+", "_", anzeigename).strip("_")
+    if not name:
+        raise HTTPException(500, f"Kein Dateiname aus Modell '{model_id}' ableitbar.")
+    return name
+
+
+def _naechste_run_nummer(ordner: str, modellname: str) -> int:
+    """Hoechste vorhandene run_<n> dieses Modells plus eins."""
+    muster = re.compile(rf"^{re.escape(modellname)}_run_(\d+)\.csv$")
+    nummern = [
+        int(m.group(1)) for m in map(muster.match, os.listdir(ordner)) if m
+    ]
+    return max(nummern, default=0) + 1
+
+
+@router.post("/api/export/cocoa/save")
+def speichere_cocoa_csv():
+    """Legt die Cocoa-Tabelle als results/<Modell>_run_<n>.csv im Projekt ab."""
+    rows = _lade_cocoa_zeilen()
+    if not rows:
+        raise HTTPException(400, "Keine Kakao-Eintraege zum Speichern vorhanden.")
+    modellname = _modellname_fuer_dateiname()
+    os.makedirs(RESULTS_DIR, exist_ok=True)
+    # AENDERUNG [22.10.2026]: Semikolon als Trennzeichen und UTF-16 (mit BOM).
+    inhalt = rows_to_csv(rows, delimiter=";")
+    # Modus "x" schliesst ein Ueberschreiben aus, falls zwei Klicks gleichzeitig
+    # dieselbe Nummer vergeben wuerden; dann wird die naechste Nummer versucht.
+    run = _naechste_run_nummer(RESULTS_DIR, modellname)
+    while True:
+        dateiname = f"{modellname}_run_{run}.csv"
+        try:
+            with open(os.path.join(RESULTS_DIR, dateiname), "x",
+                      encoding="utf-16", newline="") as f:
+                f.write(inhalt)
+            break
+        except FileExistsError:
+            run += 1
+    log_audit("cocoa_csv_save", f"{dateiname}: {len(rows)} cocoa sourcing records")
+    return {
+        "filename": dateiname,
+        "path": os.path.join("results", dateiname),
+        "rows": len(rows),
+        "run": run,
+    }
+
+
+@router.get("/api/export/cocoa.csv")
+def export_cocoa_csv():
+    """Exportiert ausschliesslich Cocoa-Beschaffungseintraege als CSV."""
+    rows = _lade_cocoa_zeilen()
     log_audit("cocoa_csv_export", f"{len(rows)} cocoa sourcing records")
     return Response(
         content=rows_to_csv(rows),
