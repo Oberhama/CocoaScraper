@@ -112,22 +112,20 @@ def test_bereits_normalisierte_werte_zaehlen_nicht_erneut():
     assert normalize_countries()["normalized"] == 0
 
 
-def test_kakao_laender_normalisierung_haelt_lieferant_und_bohnenursprung_getrennt():
+def test_kakao_laenderlisten_normalisierung_haelt_lieferant_und_bohnenursprung_getrennt():
     _aufraeumen()
     with get_db() as conn:
         conn.execute(
             "INSERT INTO roaster_lot_raw "
-            "(roaster_name, product_source_country, product_source_region, "
-            "bean_source_country, bean_source_region) "
-            "VALUES ('Cocoa raw', 'Côte d''Ivoire', 'Sassandra', "
-            "'Aethiopien', 'Sidama')"
+            "(roaster_name, product_source_countries, bean_source_countries) "
+            "VALUES ('Cocoa raw', ?, ?)",
+            (json.dumps(["Côte d'Ivoire"]), json.dumps(["Aethiopien"])),
         )
         conn.execute(
             "INSERT INTO roaster_lot_clean "
-            "(roaster_name, product_source_country, product_source_region, "
-            "bean_source_country, bean_source_region) "
-            "VALUES ('Cocoa clean', 'Cote d''Ivoire', 'Sassandra', "
-            "'Äthiopien', 'Sidama')"
+            "(roaster_name, product_source_countries, bean_source_countries) "
+            "VALUES ('Cocoa clean', ?, ?)",
+            (json.dumps(["Cote d'Ivoire"]), json.dumps(["Äthiopien"])),
         )
 
     ergebnis = normalize_countries()
@@ -136,38 +134,37 @@ def test_kakao_laender_normalisierung_haelt_lieferant_und_bohnenursprung_getrenn
 
     with get_db() as conn:
         raw = conn.execute(
-            "SELECT product_source_country, product_source_region, "
-            "bean_source_country, bean_source_region FROM roaster_lot_raw "
-            "WHERE roaster_name = 'Cocoa raw'"
+            "SELECT product_source_countries, bean_source_countries "
+            "FROM roaster_lot_raw WHERE roaster_name = 'Cocoa raw'"
         ).fetchone()
         clean = conn.execute(
-            "SELECT product_source_country, product_source_region, "
-            "bean_source_country, bean_source_region FROM roaster_lot_clean "
-            "WHERE roaster_name = 'Cocoa clean'"
+            "SELECT product_source_countries, bean_source_countries "
+            "FROM roaster_lot_clean WHERE roaster_name = 'Cocoa clean'"
         ).fetchone()
 
-    assert tuple(raw) == ("Ivory Coast", "Sassandra", "Ethiopia", "Sidama")
-    assert tuple(clean) == ("Ivory Coast", "Sassandra", "Ethiopia", "Sidama")
+    assert [json.loads(wert) for wert in raw] == [["Ivory Coast"], ["Ethiopia"]]
+    assert [json.loads(wert) for wert in clean] == [["Ivory Coast"], ["Ethiopia"]]
     assert normalize_countries()["cocoa_normalized"] == 0
 
 
-def test_kakao_laendergruppe_normalisiert_laender_ohne_aufteilung():
+def test_kakao_laenderliste_normalisiert_laender_und_entfernt_doppelte():
     _aufraeumen()
     with get_db() as conn:
         conn.execute(
             "INSERT INTO roaster_lot_raw "
-            "(roaster_name, bean_source_countries, reported_share_pct) "
+            "(roaster_name, bean_source_countries, label_Fairtrade_cocoa_pct) "
             "VALUES (?, ?, ?)",
-            ("Cocoa group", json.dumps(["Äthiopien", "Côte d'Ivoire"]), 80),
+            ("Cocoa group",
+             json.dumps(["Äthiopien", "Côte d'Ivoire", "Ethiopia"]), 80),
         )
 
     result = normalize_countries()
     assert result["cocoa_normalized"] == 1
     with get_db() as conn:
         row = conn.execute(
-            "SELECT bean_source_countries, reported_share_pct "
+            "SELECT bean_source_countries, label_Fairtrade_cocoa_pct "
             "FROM roaster_lot_raw WHERE roaster_name = 'Cocoa group'"
         ).fetchone()
     assert json.loads(row["bean_source_countries"]) == ["Ethiopia", "Ivory Coast"]
-    assert row["reported_share_pct"] == 80
+    assert row["label_Fairtrade_cocoa_pct"] == 80
     assert normalize_countries()["cocoa_normalized"] == 0

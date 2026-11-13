@@ -14,7 +14,7 @@ Beschreibung: Tabellendefinitionen der SQLite-Datenbank als ein
 # Datenbank, nicht den Weg dorthin.
 
 from constants import DEFAULT_LLM_MODEL
-from cocoa_lot_fields import COCOA_LOT_COLUMNS_SQL
+from cocoa_profile_fields import COCOA_PROFILE_COLUMNS_SQL
 
 SCHEMA_SQL = f"""
         -- Chocolate producer domains are the active domain source.
@@ -60,7 +60,7 @@ SCHEMA_SQL = f"""
             processed INTEGER DEFAULT 0,
             report_year INTEGER,
             extraction_ts TEXT DEFAULT (datetime('now')),
-            {COCOA_LOT_COLUMNS_SQL},
+            {COCOA_PROFILE_COLUMNS_SQL},
             UNIQUE(source_url, roaster_name, origin_country, ico_number)
         );
 
@@ -81,7 +81,7 @@ SCHEMA_SQL = f"""
             producer TEXT,
             report_year INTEGER,
             extraction_ts TEXT DEFAULT (datetime('now')),
-            {COCOA_LOT_COLUMNS_SQL},
+            {COCOA_PROFILE_COLUMNS_SQL},
             FOREIGN KEY (raw_id) REFERENCES roaster_lot_raw(id)
         );
 

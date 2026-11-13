@@ -107,7 +107,7 @@ class TestWiederholungImVisionAufruf:
             _Fehler("The operation was aborted", status_code=504),
             # AENDERUNG [15.10.2026]: Gueltiger Cocoa-Datensatz im Vision-Schema.
             '{"lots": [{"coffee_name": "Huila", "origin_country": "Colombia", '
-            '"product_source_type": "cooperative", "bean_source_country": "Colombia"}]}',
+            '"product_source_types": ["cooperative"], "bean_source_countries": ["Colombia"]}]}',
         ])
         assert versuche == 2, "Der zweite Versuch fand nicht statt"
         assert len(lots) == 1, "Das Ergebnis des zweiten Versuchs ging verloren"
@@ -139,7 +139,7 @@ class TestWiederholungImVisionAufruf:
     def test_erfolg_beim_ersten_versuch_ruft_nur_einmal(self, monkeypatch):
         lots, versuche = self._aufruf(monkeypatch, [
             '{"lots": [{"coffee_name": "Huila", "origin_country": "Colombia", '
-            '"product_source_type": "cooperative", "bean_source_country": "Colombia"}]}'])
+            '"product_source_types": ["cooperative"], "bean_source_countries": ["Colombia"]}]}'])
         assert versuche == 1
         assert len(lots) == 1
 

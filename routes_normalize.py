@@ -18,7 +18,7 @@ from helpers import (
     herkunft_aus_namen, log_audit, normalize_country, sackgewicht_kg, safe_table,
 )
 from llm_species import derive_species
-from cocoa_lot_fields import COCOA_LOT_CONTENT_WHERE_SQL
+from cocoa_profile_fields import COCOA_PROFILE_CONTENT_WHERE_SQL
 
 logger = logging.getLogger(__name__)
 
@@ -26,45 +26,31 @@ router = APIRouter(tags=["normalize"])
 
 
 def _normalize_cocoa_countries(conn) -> int:
-    """Normalisiert Kakao-Lieferanten- und Bohnenherkunftslaender."""
+    """Normalisiert die Kakao-Laenderlisten (Lieferanten und Bohnenherkunft)."""
     normalized = 0
     for table in ("roaster_lot_raw", "roaster_lot_clean"):
-        for column in ("product_source_country", "bean_source_country"):
+        for column in ("product_source_countries", "bean_source_countries"):
             rows = conn.execute(
                 f"SELECT id, {column} FROM {table} "
-                f"WHERE ({COCOA_LOT_CONTENT_WHERE_SQL}) AND {column} IS NOT NULL"
+                f"WHERE ({COCOA_PROFILE_CONTENT_WHERE_SQL}) AND {column} IS NOT NULL"
             ).fetchall()
             for row in rows:
-                country = normalize_country(row[column])
-                if country != row[column]:
+                countries = json.loads(row[column])
+                if not isinstance(countries, list) or any(
+                    not isinstance(country, str) for country in countries
+                ):
+                    raise ValueError(
+                        f"Ungueltige {column}-Liste in {table}.id={row['id']}"
+                    )
+                canonical = list(dict.fromkeys(
+                    normalize_country(country) for country in countries
+                ))
+                if canonical != countries:
                     conn.execute(
                         f"UPDATE {table} SET {column} = ? WHERE id = ?",
-                        (country, row["id"]),
+                        (json.dumps(canonical, ensure_ascii=False), row["id"]),
                     )
                     normalized += 1
-        rows = conn.execute(
-            f"SELECT id, bean_source_countries FROM {table} "
-            f"WHERE ({COCOA_LOT_CONTENT_WHERE_SQL}) "
-            "AND bean_source_countries IS NOT NULL"
-        ).fetchall()
-        for row in rows:
-            countries = json.loads(row["bean_source_countries"])
-            if not isinstance(countries, list) or any(
-                not isinstance(country, str) for country in countries
-            ):
-                raise ValueError(
-                    f"Ungueltige bean_source_countries-Liste in "
-                    f"{table}.id={row['id']}"
-                )
-            canonical = list(dict.fromkeys(
-                normalize_country(country) for country in countries
-            ))
-            if canonical != countries:
-                conn.execute(
-                    f"UPDATE {table} SET bean_source_countries = ? WHERE id = ?",
-                    (json.dumps(canonical, ensure_ascii=False), row["id"]),
-                )
-                normalized += 1
     return normalized
 
 

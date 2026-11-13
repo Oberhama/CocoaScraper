@@ -32,13 +32,20 @@ DOMAIN_CRAWL_TIMEOUT = 900       # 15 Min pro Domain
 LINK_DISCOVERY_TIMEOUT = 60      # Link-Discovery ohne LLM
 
 # Kakao-Berichtsseiten priorisieren und generische Produktseiten aussortieren.
+# AENDERUNG [02.11.2026]: Test 2 — Hersteller berichten Prozentwerte und
+# Kennzahlen in Nachhaltigkeitsseiten und -berichten (DE/EN/FR/IT). Das
+# Stichwort "lot" entfaellt, da keine Lots mehr gesucht werden.
 RELEVANT_PATH_KEYWORDS = [
-    "cocoa", "cacao", "sourcing", "origin", "report", "traceability",
-    "supply", "farm", "farmer", "producer", "transparency", "sustainability",
-    "sustainable", "bean", "deforestation", "cooperative", "procurement",
-    "lot",
-    "lieferkette", "herkunft", "nachhaltigkeit", "transparenz",
-    "approvisionnement", "durabilite", "origen", "abastecimiento",
+    "cocoa", "cacao", "kakao", "cacau", "sourcing", "origin", "report",
+    "traceability", "supply", "farm", "farmer", "producer", "transparency",
+    "sustainability", "sustainable", "bean", "deforestation", "cooperative",
+    "procurement", "responsib", "impact", "csr", "esg", "certif", "fairtrade",
+    "rainforest",
+    "lieferkette", "herkunft", "nachhaltig", "transparenz", "bericht",
+    "verantwortung", "zertifiz", "beschaffung", "geschaeftsbericht",
+    "approvisionnement", "durabilite", "durable", "rapport", "responsabilite",
+    "sostenibil", "rapporto", "approvvigionamento", "origen",
+    "abastecimiento",
 ]
 MIN_RELEVANCE_SCORE = 10
 
@@ -54,16 +61,9 @@ SKIP_PATH_PATTERNS = [
 SKIP_OVERRIDE_KEYWORDS = [
     "sourcing", "transparency", "transparenz", "traceability",
     "herkunft", "report", "sustainability",
-    "nachhaltigkeit", "approvisionnement",
+    "nachhaltig", "bericht", "approvisionnement", "durabilite", "rapport",
+    "sostenibil",
 ]
-
-# AENDERUNG [25.08.2026]: "lot" nur als eigenstaendiges Wort suchen.
-# Mit drei Zeichen trifft es sonst mitten im Wort: /pilot-programm, /ballot,
-# /culotte. Der Plural bleibt zugelassen — /our-lots ist ein echter Treffer.
-# Die uebrigen Stichworte sind lang genug, dass Fehltreffer selten und harmlos
-# sind; sie bleiben bewusst einfache Teilzeichenketten, damit Formen wie
-# "farmers" oder "reports" weiterhin greifen.
-_LOT_ALS_WORT = re.compile(r"(?<![a-z0-9])lots?(?![a-z0-9])")
 
 
 def _skip_trifft(muster: str, pfad: str) -> bool:
@@ -82,9 +82,11 @@ def _skip_trifft(muster: str, pfad: str) -> bool:
 
 
 def _stichwort_trifft(stichwort: str, text: str) -> bool:
-    """Prueft ein Relevanz-Stichwort gegen einen Text."""
-    if stichwort == "lot":
-        return bool(_LOT_ALS_WORT.search(text))
+    """Prueft ein Relevanz-Stichwort gegen einen Text.
+
+    Die Stichworte sind einfache Teilzeichenketten, damit Formen wie
+    "farmers" oder "reports" weiterhin greifen.
+    """
     return stichwort in text
 
 

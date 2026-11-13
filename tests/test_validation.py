@@ -297,23 +297,23 @@ class TestPreisSchranken:
             d = lot_model_to_dict(lot, "https://example.com/x", "Testroester")
             assert "price_fob" not in d or d["price_fob"] is None
 
-    def test_kakao_preiswerte_haben_eigene_schranken(self):
-        """Kakao-Werte haben keine Kaffee-Preisobergrenze; Unendliches wird verworfen."""
+    def test_kakao_profil_hat_eigene_schranken(self):
+        """Kakao-Mengen (Tonnen) und Prozente sind begrenzt; Unendliches wird verworfen."""
         import pytest
         from pydantic import ValidationError
 
-        from llm_cocoa_models import CocoaLot
+        from llm_cocoa_models import CocoaProfile
 
-        provenance = {"bean_source_country": "Ghana"}
-        assert CocoaLot(
-            **provenance, product_price_fob=100_000
-        ).product_price_fob == 100_000
-        for feld in ("product_price_fob", "product_volume_kg", "quantity"):
+        provenance = {"bean_source_countries": ["Ghana"]}
+        assert CocoaProfile(
+            **provenance, cocoa_volume_t=100_000
+        ).cocoa_volume_t == 100_000
+        for feld in ("cocoa_volume_t", "chocolate_volume_t", "label_Fairtrade_cocoa_pct"):
             with pytest.raises(ValidationError):
-                CocoaLot(**provenance, **{feld: -1})
+                CocoaProfile(**provenance, **{feld: -1})
             for wert in (float("inf"), float("nan")):
-                lot = CocoaLot(**provenance, **{feld: wert})
-                assert getattr(lot, feld) is None
+                profil = CocoaProfile(**provenance, **{feld: wert})
+                assert getattr(profil, feld) is None
 
     def test_volumen_grenze_flaggt_statt_zu_loeschen(self):
         from lot_validator import VOLUME_MAX, validate_lot

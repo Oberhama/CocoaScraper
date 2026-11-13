@@ -15,7 +15,7 @@ import re
 from helpers import _extract_year_from_url, log_error, log_audit
 from lot_persistence import vereinige_lots
 from llm_validation import CoffeeLot, lot_model_to_dict
-from llm_cocoa_models import CocoaLot, cocoa_lot_model_to_dict
+from llm_cocoa_models import CocoaProfile, cocoa_profile_to_dict
 from llm_config import (
     VISION_ENABLED,
     VISION_MIN_IMAGE_SIZE,
@@ -189,14 +189,14 @@ async def _try_vision_extraction(
         return []
 
     # Call vision LLM
-    lot_cls = CocoaLot if use_cocoa else CoffeeLot
+    lot_cls = CocoaProfile if use_cocoa else CoffeeLot
     instruction = VISION_INSTRUCTION if use_cocoa else COFFEE_VISION_INSTRUCTION
     vision_lots_raw = await _call_vision_llm(
         image_data_uris, url, context, lot_cls=lot_cls, instruction=instruction
     )
 
     # Convert to lot dicts
-    converter = cocoa_lot_model_to_dict if use_cocoa else lot_model_to_dict
+    converter = cocoa_profile_to_dict if use_cocoa else lot_model_to_dict
     lots = [converter(lot, url, roaster_name) for lot in vision_lots_raw]
 
     log_audit(
@@ -401,9 +401,9 @@ async def _extract_lots_from_pdf_vision(
     if jahr:
         context += f", Report year: {jahr}"
 
-    lot_cls = CocoaLot if use_cocoa else CoffeeLot
+    lot_cls = CocoaProfile if use_cocoa else CoffeeLot
     instruction = VISION_INSTRUCTION if use_cocoa else COFFEE_VISION_INSTRUCTION
-    converter = cocoa_lot_model_to_dict if use_cocoa else lot_model_to_dict
+    converter = cocoa_profile_to_dict if use_cocoa else lot_model_to_dict
     vision_lots = await _call_vision_llm(
         image_data_uris, pdf_url, context, lot_cls=lot_cls, instruction=instruction
     )

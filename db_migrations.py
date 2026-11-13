@@ -20,7 +20,7 @@ from db_migrations_trade import (
     _trade_source_ucda_migration,
     _trade_species_migration,
 )
-from cocoa_lot_fields import COCOA_LOT_COLUMN_TYPES
+from cocoa_profile_fields import COCOA_PROFILE_COLUMN_TYPES
 
 
 def run_migrations(conn):
@@ -31,7 +31,7 @@ def run_migrations(conn):
         cols = {
             row[1] for row in conn.execute(f"PRAGMA table_info({table})").fetchall()
         }
-        for name, column_type in COCOA_LOT_COLUMN_TYPES:
+        for name, column_type in COCOA_PROFILE_COLUMN_TYPES:
             if name not in cols:
                 conn.execute(
                     f"ALTER TABLE {table} ADD COLUMN {name} {column_type}"

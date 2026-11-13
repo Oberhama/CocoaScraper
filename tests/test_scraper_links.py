@@ -231,18 +231,8 @@ class TestBewertungIgnoriertDenHost:
 
     def test_pdf_erkennung_nutzt_weiterhin_die_ganze_url(self):
         """Die Endung steht im Pfad, kann aber von einer Query begleitet sein."""
-        assert _score_link("https://x.de/bericht.pdf") == 5
-        assert _score_link("https://x.de/bericht.pdf?v=2") == 5
-
-
-class TestLotNurAlsEigenstaendigesWort:
-    @pytest.mark.parametrize("pfad", ["/pilot-programm", "/ballot", "/culotte"])
-    def test_teilwort_zaehlt_nicht(self, pfad):
-        assert _score_link(f"https://roesterei-mueller.de{pfad}") == 0, pfad
-
-    @pytest.mark.parametrize("pfad", ["/lot-42", "/our-lots", "/cocoa/lot/7"])
-    def test_echtes_vorkommen_zaehlt(self, pfad):
-        assert _score_link(f"https://roesterei-mueller.de{pfad}") > 0, pfad
+        assert _score_link("https://x.de/datei.pdf") == 5
+        assert _score_link("https://x.de/datei.pdf?v=2") == 5
 
 
 class TestSkipMusterTrifftAuchDenBlankenPfad:

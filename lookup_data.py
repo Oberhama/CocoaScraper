@@ -337,6 +337,18 @@ OPENROUTER_MODELS = [
      "name": "Anthropic: Claude Haiku 4.5", "free": False, "ctx": 200000},
     {"id": "anthropic/claude-sonnet-4.6",
      "name": "Anthropic: Claude Sonnet 4.6", "free": False, "ctx": 1000000},
+    # AENDERUNG [02.11.2026]: Modelle fuer Test 2 (Kennungen live gegen
+    # /api/v1/models geprueft).
+    {"id": "mistralai/mistral-medium-3.1",
+     "name": "Mistral: Mistral Medium 3.1", "free": False, "ctx": 131072},
+    {"id": "mistralai/mistral-large-4-0",
+     "name": "Mistral: Mistral Large 4", "free": False, "ctx": 1048576},
+    {"id": "openai/gpt-6-luna",
+     "name": "OpenAI: GPT-6 Luna", "free": False, "ctx": 1050000},
+    {"id": "openai/gpt-6.1-sol",
+     "name": "OpenAI: GPT-6.1 Sol", "free": False, "ctx": 1050000},
+    {"id": "x-ai/grok-4.6",
+     "name": "SpaceXAI: Grok 4.6", "free": False, "ctx": 500000},
 ]
 
 

@@ -84,16 +84,16 @@ class TestExportCsv:
         with get_db() as conn:
             conn.execute(
                 "INSERT INTO roaster_lot_clean (company, roaster_name, origin_country,"
-                " coffee_name, product_type, bean_source_country, source_url)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?)",
-                ("Kakaohersteller", "Kakaohersteller", "Ghana", "Altbestand", None, None,
+                " coffee_name, bean_source_countries, source_url)"
+                " VALUES (?, ?, ?, ?, ?, ?)",
+                ("Kakaohersteller", "Kakaohersteller", "Ghana", "Altbestand", None,
                  "https://x.de/cocoa-export-legacy"),
             )
             conn.execute(
                 "INSERT INTO roaster_lot_clean (company, roaster_name, origin_country,"
-                " coffee_name, product_type, bean_source_country, source_url)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?)",
-                ("Schokoladenhaus", "Schokoladenhaus", None, None, "cocoa_beans", "Ghana",
+                " coffee_name, bean_source_countries, source_url)"
+                " VALUES (?, ?, ?, ?, ?, ?)",
+                ("Schokoladenhaus", "Schokoladenhaus", None, None, '["Ghana"]',
                  "https://x.de/cocoa-export-current"),
             )
         try:

@@ -144,8 +144,8 @@ async def _parse_crawl_result(
         # lot_number hinzugefuegt fuer Importer-Erkennung
         return any(k in d for k in (
             "coffee_name", "origin_country", "price_fob", "region_cooperative",
-            "volume_kg", "lot_number", "product_type", "bean_source_country",
-            "product_source_country",
+            "volume_kg", "lot_number", "product_types", "bean_source_countries",
+            "product_source_countries", "cocoa_volume_t", "chocolate_volume_t",
         ))
 
     if isinstance(parsed, list):

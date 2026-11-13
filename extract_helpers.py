@@ -14,7 +14,7 @@ Beschreibung: Hilfsfunktionen der Extraktion — Anreicherung unvollstaendiger
 
 import logging
 
-from cocoa_lot_fields import COCOA_LOT_CONTENT_FIELDS
+from cocoa_profile_fields import COCOA_PROFILE_CONTENT_FIELDS
 from lookup_data import KNOWN_PROCESSING_METHODS, normalize_processing_key
 from text_utils import normalisiere_lotname
 
@@ -102,22 +102,14 @@ def _semantic_dedup_clean(conn) -> int:
     for zeile in conn.execute("SELECT * FROM roaster_lot_clean").fetchall():
         clean_id, raw_id = zeile["id"], zeile["raw_id"]
         roaster = zeile["roaster_name"]
-        cocoa = any(zeile[feld] is not None for feld in COCOA_LOT_CONTENT_FIELDS)
+        cocoa = any(zeile[feld] is not None for feld in COCOA_PROFILE_CONTENT_FIELDS)
         if cocoa:
             schluessel = (
                 "cocoa",
                 roaster or "",
-                *(zeile[feld] for feld in COCOA_LOT_CONTENT_FIELDS),
-                zeile["report_year"],
-                zeile["project_name"],
-                zeile["lot_number"],
-                zeile["exporter_name"],
             )
             richness = sum(
-                zeile[feld] is not None for feld in COCOA_LOT_CONTENT_FIELDS
-            ) + sum(
-                zeile[feld] is not None
-                for feld in ("report_year", "project_name", "lot_number", "exporter_name")
+                zeile[feld] is not None for feld in COCOA_PROFILE_CONTENT_FIELDS
             )
         else:
             name, land, jahr, preis = (

@@ -23,7 +23,8 @@ from crawl4ai import (
 from constants import DEFAULT_LLM_MODEL, FREMDINHALT_HINWEIS
 from database import get_db
 from helpers import OPENROUTER_MODELS
-from llm_cocoa_models import CocoaLotList
+from llm_cocoa_models import CocoaProfileList
+from llm_cocoa_prompts import EXTRACTION_INSTRUCTION, VISION_INSTRUCTION  # noqa: F401
 # AENDERUNG [25.08.2026]: F-15 — Preisgrenzen kommen aus lot_validator (SSOT)
 from provider_routing import loese_modell_auf
 # AENDERUNG [25.08.2026]: LiteLLM begleitet jeden Modellaufruf mit einem
@@ -244,77 +245,8 @@ MAX_MODEL_RETRIES = 3
 # Waehrung (price_currency) statt "EUR as-is, conversion later"; die
 # Umrechnung gab es nie. Umgerechnet wird bei der Uebernahme nach clean.
 # AENDERUNG [15.10.2026]: Aggregierte Herkunftsgruppen von globalen Programmkpis trennen.
-EXTRACTION_INSTRUCTION = """Analyze this web page for cocoa supply-chain data from a Swiss
-consumer-chocolate producer. Return valid JSON matching the supplied schema.
-
-Extract one record for each direct source of cocoa products. Use only information
-explicitly present in the source; use null when a value is unknown. Do not treat
-retail products, navigation text, or general company-wide program metrics as
-supplier records.
-
-AGGREGATED SOURCING:
-- A reported sourcing relationship is a valid record even when the cooperative
-  or trader is unnamed. Record its stated supplier type, all stated origin
-  countries as one country group, the stated group share and scope, and linked
-  labels. Set individual_transaction_reported=false for this explicit aggregate.
-- Example: "80% of cocoa and butter comes from certified cooperatives in A and B"
-  is one aggregate record: cooperative, countries [A, B], share 80, scope "cocoa
-  and butter"; do not create one record per country.
-- A company-wide program-coverage percentage or farmer count without a named
-  origin group or direct supplier is not a sourcing record, even if the report
-  calls it cocoa sourcing. Do not assign product_source_type="other" as a
-  placeholder for an unknown supplier. Return an empty lots array if no specific
-  source or origin-group relationship is reported.
-- Never return an empty object or a company-only record in lots.
-
-FIELD MAPPING:
-- product_type: use only cocoa pods, fermented cocoa beans, dried cocoa beans,
-  roasted cocoa beans, cocoa nibs, cocoa mass/paste/liquor, cocoa cake,
-  cocoa powder, cocoa butter, chocolate, or other.
-- product_source_type describes the direct supplier (farmer, cooperative,
-  trader, processor, or other), not the bean's country of origin.
-- individual_transaction_reported is true only when the source explicitly
-  identifies this record as a specific purchase, contract, shipment, or delivery.
-  Use false only when the source explicitly says the record is an aggregate or
-  sourcing relationship rather than an individual transaction; otherwise use null.
-- product_source_country/region describe where that supplier is located.
-- bean_source_world_region, bean_source_country, bean_source_region,
-  bean_source_village, and bean_source_farm describe where the cocoa beans
-  were grown. Do not infer a farm or village from a broader region.
-- For one bean-origin country, use bean_source_country. For an explicitly
-  reported multi-country group, put all named countries in bean_source_countries
-  and leave bean_source_country null. Keep that group in one record; never copy
-  a group-wide percentage onto individual countries or split it between them.
-- reported_share_pct is the stated percentage as a number from 0 to 100.
-  reported_product_scope records what the percentage covers in the source's
-  wording (for example, cocoa and cocoa butter). Do not calculate missing shares.
-- bean_source_world_region must be Latinamerica, Africa, Asia, or Oceania.
-- cocoa_variety is the cocoa cultivar. bean_sort is the bean grade or sort as
-  named by the source; do not confuse either with product_type.
-- product_price_fob and product_price_currency are the stated FOB amount and
-  currency. Do not convert currencies or infer an unstated unit.
-- product_volume_kg is the product volume attributed to this source.
-  quantity is an explicitly reported annual quantity in kg. Keep them separate
-  and do not copy one into the other.
-- Set a certification label to true only when the source links it to this
-  supplier or product. Use false only when the source explicitly says it is
-  absent; otherwise use null. Use label_Organic for generic organic claims
-  where no named scheme is given. Put other named labels in label_company_specific.
-- source_of_information_type must be company report, company website,
-  other report, or other website. source_of_information identifies the page
-  or document.
-
-TRACEABILITY AND REPORT FIELDS:
-- Extract project_name, lot_number, and exporter_name when stated.
-- report_year is the year of the sourcing data or report, not the current year.
-  Look in titles, headings, table labels, and URLs. Set it per record when years
-  differ; otherwise it may also be set at the list level.
-- Set has_lot_data=false when the page contains no cocoa supplier/source data.
-- Do not invent missing values or interpret a general sourcing policy as a
-  specific supplier relationship.
-"""
-# AENDERUNG [19.09.2026]: BH-05 — Fremdinhalt als Daten kennzeichnen
-EXTRACTION_INSTRUCTION = f"{EXTRACTION_INSTRUCTION}\n{FREMDINHALT_HINWEIS}\n"
+# AENDERUNG [02.11.2026]: Die Cocoa-Prompts (EXTRACTION_INSTRUCTION,
+# VISION_INSTRUCTION) stehen jetzt in llm_cocoa_prompts.py (Profilmodell).
 
 COFFEE_GAP_FILL_INSTRUCTION = f"""Extract coffee sourcing lots from this page and return
 valid JSON matching the supplied CoffeeLotList schema. Preserve distinct lots and
@@ -325,36 +257,6 @@ system, organic status, and altitude in their matching fields. Do not infer
 missing values or treat retail products as sourcing lots.
 {FREMDINHALT_HINWEIS}
 """
-
-VISION_INSTRUCTION = """Extract cocoa supplier records visible in these images. Return JSON:
-{"lots":[{"company":null,"product_type":null,"product_source_type":null,
-"individual_transaction_reported":null,
-"product_price_fob":null,"product_price_currency":null,"product_volume_kg":null,
-"cocoa_variety":null,"product_source_country":null,"product_source_region":null,
-"quantity":null,"bean_source_world_region":null,"bean_source_country":null,
-"bean_source_countries":null,"bean_source_region":null,"bean_source_village":null,
-"bean_source_farm":null,"reported_share_pct":null,"reported_product_scope":null,
-"bean_sort":null,"label_Fairtrade":null,"label_Rainforest_Alliance_UTZ":null,
-"label_EU_Organic":null,"label_Swiss_Bio":null,"label_Organic":null,"label_Demeter":null,
-"label_Natureland":null,"label_ISO_34101":null,"label_Fair_for_Life":null,
-"label_FSC":null,"label_company_specific":null,
-"source_of_information_type":null,"source_of_information":null,
-"project_name":null,"lot_number":null,"exporter_name":null,"report_year":null}]}
-Use null for unknown values. Keep direct supplier location separate from bean origin.
-Set individual_transaction_reported to true only for an explicitly described
-purchase, contract, shipment, or delivery; use false only for an explicitly
-aggregated sourcing record, otherwise null.
-Do not infer farms, prices, quantities, or certifications. Keep annual quantity and
-product volume separate, and keep the reported currency and amount unchanged.
-For multiple named countries in one aggregate, return one record with all countries
-in bean_source_countries and any stated group percentage in reported_share_pct;
-never assign that percentage to individual countries. Capture the scope in
-reported_product_scope and generic organic claims in label_Organic.
-An unnamed but explicitly described cooperative/trader sourcing group is still
-a record; a company-wide percentage or farmer count without source-country-group
-detail is not.
-Extract only information visible in the image. Retail products, gift sets, and shop
-prices are not supplier records; return {"lots":[]} when no sourcing data is visible."""
 
 # AENDERUNG [09.10.2026]: Die Importer-Bilderkennung bleibt beim Kaffee-Schema.
 COFFEE_VISION_INSTRUCTION = """Extract coffee lots visible in these images. Return JSON:
@@ -370,7 +272,6 @@ do not convert it. Extract only visible sourcing data. Shop products, subscripti
 gift sets, and equipment are not coffee lots; return {"lots":[]} if no sourcing data
 is visible."""
 # AENDERUNG [19.09.2026]: BH-05 — Fremdinhalt als Daten kennzeichnen
-VISION_INSTRUCTION = f"{VISION_INSTRUCTION}\n{FREMDINHALT_HINWEIS}"
 COFFEE_VISION_INSTRUCTION = (
     f"{COFFEE_VISION_INSTRUCTION}\n{FREMDINHALT_HINWEIS}"
 )
@@ -416,12 +317,12 @@ def _build_extraction_strategy(
 
     Args:
         model: Explicit model ID. If None, uses the active/default model.
-        schema: JSON schema dict. Default: CocoaLotList schema (Roaster).
+        schema: JSON schema dict. Default: CocoaProfileList schema (Roaster).
         instruction: Extraction prompt. Default: EXTRACTION_INSTRUCTION (Roaster).
     """
     return LLMExtractionStrategy(
         llm_config=_build_llm_config(model),
-        schema=schema or CocoaLotList.model_json_schema(),
+        schema=schema or CocoaProfileList.model_json_schema(),
         extraction_type="schema",
         instruction=instruction or EXTRACTION_INSTRUCTION,
         chunk_token_threshold=5000,  # Was 2000 — bigger chunks keep prices+lots in same context

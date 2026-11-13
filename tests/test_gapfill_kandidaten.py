@@ -46,15 +46,15 @@ def test_lots_in_clean_sind_keine_kandidaten(zwei_luckenhafte_lots):
     assert kandidaten == 1
 
 
-def test_cocoa_lots_sind_keine_kaffee_gapfill_kandidaten():
+def test_cocoa_profile_sind_keine_kaffee_gapfill_kandidaten():
     from routes_gapfill import _count_candidates
 
     vorher = _count_candidates(min_missing=1)
     with get_db() as conn:
         raw_id = conn.execute(
             "INSERT INTO roaster_lot_raw "
-            "(company, roaster_name, product_type, source_url, processed) "
-            "VALUES ('Chocolate Co.', 'Chocolate Co.', 'chocolate', "
+            "(company, roaster_name, bean_source_countries, source_url, processed) "
+            "VALUES ('Chocolate Co.', 'Chocolate Co.', '[\"Ghana\"]', "
             "'https://r.de/report.pdf', 1)"
         ).lastrowid
     try:

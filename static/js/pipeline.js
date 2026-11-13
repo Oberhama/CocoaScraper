@@ -119,7 +119,7 @@ function pollJobUntilComplete(jobId, stepEl, logPrefix, intervalMs, timeoutMs) {
         finishStep(completed);
         if (completed) {
             appendPipelineLog(logPrefix + ' abgeschlossen: ' + (job.domains_crawled || 0)
-                + ' Domains, ' + (job.total_lots || 0) + ' Lots');
+                + ' Domains, ' + (job.total_lots || 0) + ' Profile');
             return;
         }
         var failureMessage = job.error || job.error_message || ('Status: ' + job.status);

@@ -19,7 +19,7 @@ import litellm
 
 from helpers import log_error
 from text_utils import _parse_json_lenient
-from llm_cocoa_models import CocoaLot
+from llm_cocoa_models import CocoaProfile
 from llm_validation import CoffeeLot
 from llm_validation import seitenjahr_aus_huelle
 from llm_crawl_errors import _ist_modell_unbrauchbar, _ist_voruebergehender_fehler
@@ -70,7 +70,7 @@ class _ModellUnbrauchbar(Exception):
     """Dieses Modell kann die Anfrage nicht bedienen — naechstes versuchen."""
 
 
-def _antwort_zu_lots(raw, url: str, lot_cls=CocoaLot) -> list:
+def _antwort_zu_lots(raw, url: str, lot_cls=CocoaProfile) -> list:
     """Wertet die Modellantwort aus; Lots ohne eigenes Jahr erben das der Huelle."""
     parsed = _parse_json_lenient(raw, url)
     if parsed is None:
@@ -101,7 +101,7 @@ def _antwort_zu_lots(raw, url: str, lot_cls=CocoaLot) -> list:
 
 
 async def _frage_modell(
-    modell: str, content_blocks: list[dict], url: str, lot_cls=CocoaLot
+    modell: str, content_blocks: list[dict], url: str, lot_cls=CocoaProfile
 ) -> list:
     """Ein Modell, mit Wiederholung bei voruebergehenden Anbieterfehlern.
 
@@ -177,7 +177,7 @@ async def _call_vision_llm(
     image_data_uris: list[str],
     url: str,
     context_text: str = "",
-    lot_cls=CocoaLot,
+    lot_cls=CocoaProfile,
     instruction: str | None = None,
 ) -> list:
     """Send base64-encoded images to vision LLM for lot extraction.

@@ -22,9 +22,9 @@ from helpers import log_audit, sackgewicht_kg
 from llm_validation import detect_ico_numbers
 from fingerprint_matching import run_fingerprint_matching, load_fingerprint_config
 from lot_persistence import roaster_lot_exists
-from cocoa_lot_fields import (
-    COCOA_LOT_CONTENT_FIELDS,
-    COCOA_LOT_CONTENT_WHERE_SQL,
+from cocoa_profile_fields import (
+    COCOA_PROFILE_CONTENT_FIELDS,
+    COCOA_PROFILE_CONTENT_WHERE_SQL,
 )
 
 router = APIRouter()
@@ -207,12 +207,14 @@ def list_roaster_lots_clean(
 
 # AENDERUNG [15.10.2026]: Separater paginierter Explorer-Endpunkt fuer
 # Cocoa-Beschaffungseintraege; Kaffee-Lots bleiben aus der Ansicht ausgeschlossen.
+# AENDERUNG [02.11.2026]: Funktion list_cocoa_lots_clean -> list_cocoa_profiles_clean
+# (Route bleibt aus Kompatibilitaet).
 @router.get("/api/lots/cocoa/clean")
-def list_cocoa_lots_clean(
+def list_cocoa_profiles_clean(
     limit: int = Query(500, ge=1, le=5000), offset: int = Query(0, ge=0)
 ):
-    """Listet paginierte Kakao-Beschaffungseintraege ohne Kaffee-Lots."""
-    bedingung = COCOA_LOT_CONTENT_WHERE_SQL
+    """Listet paginierte Kakao-Herstellerprofile ohne Kaffee-Lots."""
+    bedingung = COCOA_PROFILE_CONTENT_WHERE_SQL
     with get_db() as conn:
         total = conn.execute(
             f"SELECT COUNT(*) FROM roaster_lot_clean WHERE {bedingung}"

@@ -72,7 +72,7 @@ from pydantic import BaseModel, field_validator
 from database import init_db, get_db, mark_jobs_abandoned
 
 from helpers import log_audit, safe_table
-from cocoa_lot_fields import COCOA_LOT_CONTENT_WHERE_SQL
+from cocoa_profile_fields import COCOA_PROFILE_CONTENT_WHERE_SQL
 
 # AENDERUNG 10.06.2026: routes_pipeline aufgeteilt (500-Zeilen-Regel) —
 # Jobs in routes_pipeline_jobs, Extraktion in routes_extract
@@ -252,7 +252,7 @@ def get_stats():
         ):
             row = conn.execute(
                 f"SELECT COUNT(*) AS cnt FROM {table} "
-                f"WHERE ({COCOA_LOT_CONTENT_WHERE_SQL})"
+                f"WHERE ({COCOA_PROFILE_CONTENT_WHERE_SQL})"
             ).fetchone()
             stats[f"cocoa_sourcing_{stage}"] = row["cnt"]
 

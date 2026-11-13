@@ -22,8 +22,8 @@ import vision_llm_call
 _ANTWORT = {"lots": [{
     "coffee_name": "Huila",
     "origin_country": "Colombia",
-    "product_source_type": "cooperative",
-    "bean_source_country": "Colombia",
+    "product_source_types": ["cooperative"],
+    "bean_source_countries": ["Colombia"],
 }]}
 
 

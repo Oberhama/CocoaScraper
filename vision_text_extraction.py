@@ -12,7 +12,7 @@ import logging
 
 import litellm
 
-from llm_cocoa_models import CocoaLot, cocoa_lot_model_to_dict
+from llm_cocoa_models import CocoaProfile, cocoa_profile_to_dict
 from llm_config import (
     COFFEE_GAP_FILL_INSTRUCTION,
     EXTRACTION_INSTRUCTION,
@@ -72,8 +72,8 @@ async def extract_lots_from_text(
             if not isinstance(item, dict):
                 continue
             try:
-                lot_cls = CocoaLot if use_cocoa else CoffeeLot
-                converter = cocoa_lot_model_to_dict if use_cocoa else lot_model_to_dict
+                lot_cls = CocoaProfile if use_cocoa else CoffeeLot
+                converter = cocoa_profile_to_dict if use_cocoa else lot_model_to_dict
                 lot = lot_cls.model_validate(item)
                 lots.append(converter(lot, url, roaster_name, page_year=seitenjahr))
             except Exception:

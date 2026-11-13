@@ -26,7 +26,7 @@ from starlette.background import BackgroundTask
 import database
 from database import get_db
 from helpers import log_audit, rows_to_csv, safe_table
-from cocoa_lot_fields import COCOA_LOT_COLUMNS, COCOA_LOT_CONTENT_WHERE_SQL
+from cocoa_profile_fields import COCOA_PROFILE_COLUMNS, COCOA_PROFILE_CONTENT_WHERE_SQL
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -84,23 +84,23 @@ def export_csv():
 
 def _lade_cocoa_zeilen() -> list:
     """Liest die bereinigten Cocoa-Beschaffungseintraege fuer den CSV-Export."""
-    metadata_columns = (
-        "id", "report_year", "project_name", "lot_number", "exporter_name",
-        "source_url",
-    )
-    export_columns = ("company", *COCOA_LOT_COLUMNS[1:], *metadata_columns)
+    # AENDERUNG [02.11.2026]: Test 2 — ein Profil je Hersteller, daher nur
+    # noch Jahr und ID als Metadaten.
+    metadata_columns = ("id", "report_year", "source_url")
+    export_columns = ("company", *COCOA_PROFILE_COLUMNS[1:], *metadata_columns)
     columns_sql = ", ".join(export_columns)
     with get_db() as conn:
         return conn.execute(
             f"SELECT {columns_sql} FROM roaster_lot_clean "
-            f"WHERE ({COCOA_LOT_CONTENT_WHERE_SQL}) "
+            f"WHERE ({COCOA_PROFILE_CONTENT_WHERE_SQL}) "
             "ORDER BY report_year DESC, company, id"
         ).fetchall()
 
 
 # AENDERUNG [22.10.2026]: Ergebnisse je Modell im Projektordner ablegen.
-# Fuer den Modellvergleich muss jeder Lauf nach "<Modellname>_run_<n>.csv"
-# gespeichert werden; die Nummer zaehlt je Modell hoch.
+# AENDERUNG [05.11.2026]: Test 2 — Schema "<Modellname>_test2_run<n>.csv"; die
+# Nummer zaehlt je Modell hoch. Die Test-1-Dateien (*_run_<n>.csv) bleiben
+# unberuehrt und zaehlen nicht mit.
 RESULTS_DIR = os.path.join(os.path.dirname(__file__), "results")
 
 
@@ -130,7 +130,7 @@ def _modellname_fuer_dateiname() -> str:
 
 def _naechste_run_nummer(ordner: str, modellname: str) -> int:
     """Hoechste vorhandene run_<n> dieses Modells plus eins."""
-    muster = re.compile(rf"^{re.escape(modellname)}_run_(\d+)\.csv$")
+    muster = re.compile(rf"^{re.escape(modellname)}_test2_run(\d+)\.csv$")
     nummern = [
         int(m.group(1)) for m in map(muster.match, os.listdir(ordner)) if m
     ]
@@ -139,7 +139,7 @@ def _naechste_run_nummer(ordner: str, modellname: str) -> int:
 
 @router.post("/api/export/cocoa/save")
 def speichere_cocoa_csv():
-    """Legt die Cocoa-Tabelle als results/<Modell>_run_<n>.csv im Projekt ab."""
+    """Legt die Cocoa-Tabelle als results/<Modell>_test2_run<n>.csv im Projekt ab."""
     rows = _lade_cocoa_zeilen()
     if not rows:
         raise HTTPException(400, "Keine Kakao-Eintraege zum Speichern vorhanden.")
@@ -151,7 +151,7 @@ def speichere_cocoa_csv():
     # dieselbe Nummer vergeben wuerden; dann wird die naechste Nummer versucht.
     run = _naechste_run_nummer(RESULTS_DIR, modellname)
     while True:
-        dateiname = f"{modellname}_run_{run}.csv"
+        dateiname = f"{modellname}_test2_run{run}.csv"
         try:
             with open(os.path.join(RESULTS_DIR, dateiname), "x",
                       encoding="utf-16", newline="") as f:

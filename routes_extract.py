@@ -24,10 +24,10 @@ from llm_species import derive_species
 from llm_validation import detect_ico_numbers
 from lot_validator import validate_lot
 from waehrung import in_usd
-from cocoa_lot_fields import (
-    COCOA_LOT_COLUMNS,
-    COCOA_LOT_CONTENT_FIELDS,
-    COCOA_LOT_CONTENT_WHERE_SQL,
+from cocoa_profile_fields import (
+    COCOA_PROFILE_COLUMNS,
+    COCOA_PROFILE_CONTENT_FIELDS,
+    COCOA_PROFILE_CONTENT_WHERE_SQL,
 )
 # AENDERUNG [25.08.2026]: F-56 — Anreicherung und Dedup liegen jetzt in
 # extract_helpers.py.
@@ -52,7 +52,7 @@ def extract_roaster_data(cocoa_only: bool = False):
     try:
         with get_db() as conn:
             cocoa_filter = (
-                f" AND ({COCOA_LOT_CONTENT_WHERE_SQL})" if cocoa_only else ""
+                f" AND ({COCOA_PROFILE_CONTENT_WHERE_SQL})" if cocoa_only else ""
             )
             rows = conn.execute(
                 # AENDERUNG [25.08.2026]: F-25b — bereits deduplizierte
@@ -93,17 +93,13 @@ def extract_roaster_data(cocoa_only: bool = False):
 
                 # AENDERUNG [09.10.2026]: Cocoa-Lots ohne Kaffee-Preisregeln
                 # direkt in clean uebernehmen; ihre Attribute bleiben getrennt.
-                if any(r.get(feld) is not None for feld in COCOA_LOT_CONTENT_FIELDS):
+                if any(r.get(feld) is not None for feld in COCOA_PROFILE_CONTENT_FIELDS):
                     cocoa_werte = {
                         "raw_id": r["id"],
                         "roaster_name": r["roaster_name"],
                         "source_url": r.get("source_url"),
                         "report_year": r.get("report_year"),
-                        "project_name": r.get("project_name"),
-                        "exporter_name": r.get("exporter_name"),
-                        "certification_id": r.get("certification_id"),
-                        "lot_number": r.get("lot_number"),
-                        **{feld: r.get(feld) for feld in COCOA_LOT_COLUMNS},
+                        **{feld: r.get(feld) for feld in COCOA_PROFILE_COLUMNS},
                     }
                     spalten = tuple(cocoa_werte)
                     platzhalter = ", ".join("?" for _ in spalten)

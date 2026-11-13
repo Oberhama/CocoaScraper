@@ -59,7 +59,7 @@ _HUELLE = {"report_year": 2023, "lots": [
     # CoffeeLot-Zusatz bleibt fuer den separaten Gap-Fill-Test erhalten.
     {
         "coffee_name": "Huila", "origin_country": "Colombia", "price_fob": 7.4,
-        "product_source_type": "cooperative", "bean_source_country": "Colombia",
+        "product_source_types": ["cooperative"], "bean_source_countries": ["Colombia"],
     },
 ]}
 _URL_OHNE_JAHR = "https://roester.de/transparenz"
@@ -114,7 +114,7 @@ def test_eigenes_lotjahr_hat_vorrang(monkeypatch):
 
     huelle = {"report_year": 2023, "lots": [{
         "coffee_name": "Huila", "report_year": 2021,
-        "product_source_type": "cooperative", "bean_source_country": "Colombia",
+        "product_source_types": ["cooperative"], "bean_source_countries": ["Colombia"],
     }]}
     _llm_antwortet(monkeypatch, vision_llm_call, huelle)
     monkeypatch.setattr(vision_llm_call, "_get_vision_model", lambda: "x")

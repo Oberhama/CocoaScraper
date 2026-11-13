@@ -164,7 +164,7 @@ function _updateActiveJobUI(job) {
 
     // Log-Eintrag (nur neue Meldungen)
     var msg = crawled + '/' + (total || '?') + ' Domains | '
-        + (job.total_lots || 0) + ' Lots'
+        + (job.total_lots || 0) + ' Profile'
         + (job.current_domain ? ' \u2014 ' + job.current_domain : '');
 
     if (_runsLogMessages[_runsLogMessages.length - 1] !== msg) {
@@ -205,7 +205,7 @@ function _buildActiveJobBody(body, jobId) {
     // AENDERUNG 08.03.2026: Laufzeit-Timer hinzugefuegt
     [
         { id: 'rd-domains', label: 'Domains',  val: '0 / ?' },
-        { id: 'rd-lots',    label: 'Lots',     val: '0' },
+        { id: 'rd-lots',    label: 'Profile',  val: '0' },
         { id: 'rd-fail',    label: 'Fehler',   val: '0' },
         { id: 'rd-timer',   label: 'Laufzeit', val: '00:00' },
     ].forEach(function(def) {
@@ -268,7 +268,7 @@ function _renderRunsHistory(jobs, tradeJobs) {
             started_at: job.started_at,
             type_label: 'Crawl',
             info: (job.domains_crawled || 0) + ' / ' + (job.domains_total || '?')
-                + ' Domains | ' + (job.total_lots || 0) + ' Lots'
+                + ' Domains | ' + (job.total_lots || 0) + ' Profile'
                 + (job.domains_failed ? ' | ' + job.domains_failed + ' Fehler' : ''),
         });
     });

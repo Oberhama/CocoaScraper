@@ -356,8 +356,8 @@ async def crawl_domain_llm(domain_url: str, cancel_check=None,
 
     unique_lots = dedup_lots(all_lots)
     logger.info(
-        f"[LLM] Domain {domain_clean}: {len(all_lots)} raw lots → "
-        f"{len(unique_lots)} after dedup"
+        f"[LLM] Domain {domain_clean}: {len(all_lots)} Seitenprofile → "
+        f"{len(unique_lots)} Profil(e) nach Zusammenfuehrung"
     )
 
     return unique_lots

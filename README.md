@@ -23,7 +23,7 @@ CSCTS automates the collection of cocoa sourcing data from Swiss chocolate produ
                                         (provider-agnostic LLM calls)
                                               │
                                         Pydantic schema extraction
-                                        (CocoaLot structured JSON)
+                                        (CocoaProfile structured JSON)
 ```
 
 ## Tech Stack

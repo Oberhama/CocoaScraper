@@ -22,17 +22,42 @@ function switchExplorerTab(btn) {
     loadExplorerData();
 }
 
+// AENDERUNG [02.11.2026]: Test 2 — Label-Paare (Anteil am Kakao in %, Unternehmen zertifiziert).
+var COCOA_LABEL_NAMES = {
+    Fairtrade: 'Fairtrade', Rainforest_Alliance_UTZ: 'Rainforest Alliance / UTZ',
+    EU_Organic: 'EU Organic', Swiss_Bio: 'Swiss Bio', Organic: 'Organic (unspecified scheme)',
+    Demeter: 'Demeter', Natureland: 'Natureland', ISO_34101: 'ISO 34101',
+    Fair_for_Life: 'Fair for Life', FSC: 'FSC', Unspecified: 'Label unspecified'
+};
+var COCOA_LIST_COLUMNS = ['product_types','product_source_types','product_source_countries',
+    'cocoa_varieties','bean_source_world_regions','bean_source_countries','bean_source_regions',
+    'source_of_information_type','source_of_information'];
+
+function _cocoaProfileColumns() {
+    var cols = ['report_year','company','product_types','product_source_types',
+        'product_source_countries','cocoa_varieties','bean_source_world_regions',
+        'bean_source_countries','bean_source_regions','cocoa_volume_t','chocolate_volume_t',
+        'reported_product_scope'];
+    Object.keys(COCOA_LABEL_NAMES).forEach(function (label) {
+        cols.push('label_' + label + '_cocoa_pct', 'label_' + label + '_company');
+    });
+    cols.push('label_company_specific', 'label_company_specific_cocoa_pct',
+        'source_of_information_type', 'source_of_information', 'source_url');
+    return cols;
+}
+
 async function loadExplorerData() {
     var endpoints = {
-        // AENDERUNG [15.10.2026]: Cocoa-Ansicht zeigt Quellenangaben statt Kaffee-Felder.
-        'cocoa-clean': { url: '/api/lots/cocoa/clean', title: 'Kakao-Beschaffungseintraege',
-            cols: ['report_year','company','individual_transaction_reported','product_type','product_source_type','product_source_country','product_source_region','bean_source_world_region','bean_source_country','bean_source_countries','bean_source_region','bean_source_village','bean_source_farm','product_volume_kg','quantity','reported_share_pct','reported_product_scope','product_price_fob','product_price_currency','label_Fairtrade','label_Rainforest_Alliance_UTZ','label_EU_Organic','label_Swiss_Bio','label_Organic','label_Demeter','label_Natureland','label_ISO_34101','label_Fair_for_Life','label_FSC','label_company_specific','project_name','lot_number','exporter_name','source_url'] },
+        // AENDERUNG [02.11.2026]: Cocoa-Ansicht zeigt ein Profil je Hersteller (Tonnen, Label-Paare).
+        'cocoa-clean': { url: '/api/lots/cocoa/clean', title: 'Kakao-Herstellerprofile',
+            cols: _cocoaProfileColumns() },
         // AENDERUNG 31.03.2026: region + cooperative als separate Spalten
         // AENDERUNG 04.05.2026: source_url statt source_type (Quelle = echte Webseite)
+        // AENDERUNG [02.11.2026]: Cocoa-Spalten entfernt, sie gehoeren nur zur Cocoa-Ansicht.
         'roaster-clean': { url: '/api/lots/roaster/clean', title: 'Roaster Lots (Clean)',
-            cols: ['id','company','product_type','product_source_type','product_price_fob','product_price_currency','product_volume_kg','cocoa_variety','product_source_country','product_source_region','quantity','bean_source_world_region','bean_source_country','bean_source_region','bean_source_village','bean_source_farm','bean_sort','label_Fairtrade','label_Rainforest_Alliance_UTZ','label_EU_Organic','label_Swiss_Bio','label_Demeter','label_Natureland','label_ISO_34101','label_Fair_for_Life','label_FSC','label_company_specific','source_of_information_type','source_of_information','project_name','lot_number','exporter_name','report_year','roaster_name','coffee_name','origin_country','region','cooperative','variety','species','processing_method','producer','volume_kg','price_fob','ico_number','source_url','cultivation_system','organic_status','altitude_masl'] },
+            cols: ['id','company','project_name','lot_number','exporter_name','report_year','roaster_name','coffee_name','origin_country','region','cooperative','variety','species','processing_method','producer','volume_kg','price_fob','ico_number','source_url','cultivation_system','organic_status','altitude_masl'] },
         'roaster-raw': { url: '/api/lots/roaster/raw', title: 'Roaster Lots (Raw)',
-            cols: ['id','company','product_type','product_source_type','product_price_fob','product_price_currency','product_volume_kg','cocoa_variety','product_source_country','product_source_region','quantity','bean_source_world_region','bean_source_country','bean_source_region','bean_source_village','bean_source_farm','bean_sort','label_Fairtrade','label_Rainforest_Alliance_UTZ','label_EU_Organic','label_Swiss_Bio','label_Demeter','label_Natureland','label_ISO_34101','label_Fair_for_Life','label_FSC','label_company_specific','source_of_information_type','source_of_information','project_name','lot_number','exporter_name','report_year','roaster_name','origin_country','region','cooperative','variety','species','processing_method','producer','volume_sacks','volume_kg','price_fob','source_type','source_url','ico_number','processed','cultivation_system','organic_status','altitude_masl'] },
+            cols: ['id','company','project_name','lot_number','exporter_name','report_year','roaster_name','origin_country','region','cooperative','variety','species','processing_method','producer','volume_sacks','volume_kg','price_fob','source_type','source_url','ico_number','processed','cultivation_system','organic_status','altitude_masl'] },
         'importer-clean': { url: '/api/lots/importer/clean', title: 'Importer Lots (Clean)',
             cols: ['id','importer_name','coffee_name','lot_number','origin','region','cooperative','warehouse_location','volume_kg','ico_number','source_url','organic_status','altitude_masl'] },
         'importer-raw': { url: '/api/lots/importer/raw', title: 'Importer Lots (Raw)',
@@ -93,19 +118,21 @@ async function clearCocoaData() {
 
 /** Render a single cell in the explorer table based on column key. */
 function _renderExplorerCell(td, col, val) {
-    if (col === 'individual_transaction_reported') {
-        td.textContent = val === true || val === 1 ? 'Ja' :
-            (val === false || val === 0 ? 'Nein' : 'Nicht angegeben');
-    } else if (col === 'bean_source_countries' && val) {
+    if (COCOA_LIST_COLUMNS.indexOf(col) !== -1 && val) {
         try {
-            var countries = JSON.parse(String(val));
-            td.textContent = Array.isArray(countries) ? countries.join(', ') : String(val);
+            var items = JSON.parse(String(val));
+            td.textContent = Array.isArray(items) ? items.join(', ') : String(val);
         } catch (e) {
             td.textContent = String(val);
         }
-    } else if (col === 'reported_share_pct' && val != null) {
+    } else if (/^label_.*_cocoa_pct$/.test(col) && val != null) {
         td.style.fontFamily = "'JetBrains Mono', monospace";
         td.textContent = Number(val).toLocaleString('de-DE') + '%';
+    } else if (/^label_.*_company$/.test(col) && val != null) {
+        td.textContent = val ? 'Ja' : 'Nein';
+    } else if (['cocoa_volume_t','chocolate_volume_t'].includes(col) && val != null) {
+        td.style.fontFamily = "'JetBrains Mono', monospace";
+        td.textContent = Number(val).toLocaleString('de-DE') + ' t';
     } else if (col === 'ico_number' && val) {
         var span = document.createElement('span');
         span.className = 'ico-number';
@@ -123,9 +150,6 @@ function _renderExplorerCell(td, col, val) {
         badge2.textContent = val ? 'Ja' : 'Nein';
         td.appendChild(badge2);
     } else if (col === 'volume_kg' && val != null) {
-        td.style.fontFamily = "'JetBrains Mono', monospace";
-        td.textContent = Number(val).toLocaleString('de-DE');
-    } else if (['product_price_fob','product_volume_kg','quantity'].includes(col) && val != null) {
         td.style.fontFamily = "'JetBrains Mono', monospace";
         td.textContent = Number(val).toLocaleString('de-DE');
     } else if (col === 'price_fob' && val != null) {
@@ -163,24 +187,16 @@ function renderExplorerPage() {
 
     var colLabels = {
         id: 'ID', roaster_name: 'Roaster', importer_name: 'Importer', coffee_name: 'Kaffee',
-        company: 'Company', product_type: 'Product type', product_source_type: 'Source type',
-        // AENDERUNG [15.10.2026]: Kennzeichnet explizit belegte Einzeltransaktionen tri-state.
-        individual_transaction_reported: 'Individual transaction explicitly reported',
-        bean_source_countries: 'Bean-origin country group',
-        reported_share_pct: 'Reported share (%)',
+        company: 'Company',
+        // AENDERUNG [02.11.2026]: Profilspalten (Listen, Tonnen, Label-Paare).
+        product_types: 'Product types', product_source_types: 'Supplier types',
+        product_source_countries: 'Supplier countries', cocoa_varieties: 'Cocoa varieties',
+        bean_source_world_regions: 'Bean world regions', bean_source_countries: 'Bean-origin countries',
+        bean_source_regions: 'Bean regions',
+        cocoa_volume_t: 'Cocoa volume (t)', chocolate_volume_t: 'Chocolate volume (t)',
         reported_product_scope: 'Share scope',
-        product_price_fob: 'FOB price', product_price_currency: 'Currency',
-        product_volume_kg: 'Product volume (kg)', cocoa_variety: 'Cocoa variety',
-        product_source_country: 'Supplier country', product_source_region: 'Supplier region',
-        quantity: 'Annual quantity (kg)', bean_source_world_region: 'Bean world region',
-        bean_source_country: 'Bean country', bean_source_region: 'Bean region',
-        bean_source_village: 'Bean village', bean_source_farm: 'Bean farm', bean_sort: 'Bean sort',
-        label_Fairtrade: 'Fairtrade', label_Rainforest_Alliance_UTZ: 'Rainforest Alliance / UTZ',
-        label_EU_Organic: 'EU Organic', label_Swiss_Bio: 'Swiss Bio',
-        label_Organic: 'Organic (unspecified scheme)', label_Demeter: 'Demeter',
-        label_Natureland: 'Natureland', label_ISO_34101: 'ISO 34101',
-        label_Fair_for_Life: 'Fair for Life', label_FSC: 'FSC',
         label_company_specific: 'Other company label',
+        label_company_specific_cocoa_pct: 'Other company label: cocoa (%)',
         source_of_information_type: 'Source type', source_of_information: 'Source information',
         origin_country: 'Herkunft', origin: 'Herkunft',
         region: 'Region', cooperative: 'Kooperative', region_cooperative: 'Region/Coop',
@@ -191,6 +207,10 @@ function renderExplorerPage() {
         lot_number: 'Lot#', warehouse_location: 'Lager',
         cultivation_system: 'Anbausystem', organic_status: 'Bio-Status', altitude_masl: 'Hoehe (m)',
     };
+    Object.keys(COCOA_LABEL_NAMES).forEach(function (label) {
+        colLabels['label_' + label + '_cocoa_pct'] = COCOA_LABEL_NAMES[label] + ': cocoa (%)';
+        colLabels['label_' + label + '_company'] = COCOA_LABEL_NAMES[label] + ': company certified';
+    });
 
     // AENDERUNG 10.06.2026: Server-Pagination — rows IST bereits die aktuelle Seite
     var totalPages = Math.max(1, Math.ceil(explorerTotal / explorerPageSize));

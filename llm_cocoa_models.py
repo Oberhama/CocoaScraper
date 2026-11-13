@@ -1,23 +1,34 @@
 """
 Author: rahn
-Datum: 09.10.2026
-Version: 1.0
-Beschreibung: Pydantic-Schema und Umwandlung fuer Cocoa-Lieferketten-Lots.
+Datum: 02.11.2026
+Version: 2.0
+Beschreibung: Pydantic-Schema und Umwandlung fuer das Cocoa-Herstellerprofil.
+              Pro Hersteller/Domain entsteht am Ende genau ein Profil.
 """
-# AENDERUNG [09.10.2026]: CocoaLot haelt die Kakao-Extraktion getrennt von den
+# AENDERUNG [09.10.2026]: Eigenes Schema haelt die Kakao-Extraktion getrennt von den
 # bestehenden Kaffee- und Importer-Schemas.
+# AENDERUNG [02.11.2026]: Test 2 — Lot-Schema wird zu CocoaProfile. Die Quellen
+# berichten Anteile, Laenderlisten und Labels, keine Lots. Mengen in Tonnen,
+# je Label zwei Felder (<label>_cocoa_pct, <label>_company). Der Wrapper-
+# Schluessel der Antwort heisst weiter "lots" (gemeinsam mit dem Kaffee-Pfad).
 
 import json
 import math
 from datetime import date
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, create_model, model_validator
 
-from cocoa_lot_fields import COCOA_LOT_CONTENT_FIELDS
+from cocoa_profile_fields import (
+    COCOA_LABELS,
+    COCOA_LABEL_COMPANY_FIELDS,
+    COCOA_LABEL_PCT_FIELDS,
+    COCOA_LIST_FIELDS,
+    COCOA_PROFILE_CONTENT_FIELDS,
+    COCOA_TONNE_FIELDS,
+)
 from helpers import _extract_year_from_url, normalize_country
 from llm_validation import TolerantesLotModell
-from waehrung import normalisiere_waehrung
 
 
 ProductType = Literal[
@@ -35,209 +46,158 @@ ProductType = Literal[
 ]
 ProductSourceType = Literal["farmer", "cooperative", "trader", "processor", "other"]
 BeanSourceWorldRegion = Literal["Latinamerica", "Africa", "Asia", "Oceania"]
-SourceInformationType = Literal[
-    "company report", "company website", "other report", "other website"
-]
+
+# Listenfelder, deren Elemente Laendernamen sind.
+_LAENDERLISTEN = ("product_source_countries", "bean_source_countries")
 
 
-class CocoaLot(TolerantesLotModell):
-    """Ein direkter Kakao-Lieferketteneintrag aus Bericht oder Website."""
+class _CocoaProfileKern(TolerantesLotModell):
+    """Gemeinsame Felder und Pruefung; die Label-Felder kommen per create_model."""
 
     company: str | None = Field(None, description="Swiss chocolate producer or brand owner")
-    product_type: ProductType | None = Field(
-        None, description="Cocoa product supplied, using one of the defined categories"
+    product_types: list[ProductType] | None = Field(
+        None, description="Cocoa products the company buys or processes"
     )
-    product_source_type: ProductSourceType | None = Field(
-        None, description="Direct supplier type: farmer, cooperative, trader, processor, or other"
+    product_source_types: list[ProductSourceType] | None = Field(
+        None, description="Types of direct suppliers: farmer, cooperative, trader, processor, other"
     )
-    # AENDERUNG [15.10.2026]: Keine aggregierte Beschaffungsangabe als Einzelkauf ausgeben.
-    individual_transaction_reported: bool | None = Field(
-        None,
-        description=(
-            "Whether the source explicitly identifies this record as an individual "
-            "purchase, contract, shipment, or delivery"
-        ),
+    product_source_countries: list[str] | None = Field(
+        None, description="Countries where the direct suppliers are located"
     )
-    product_price_fob: float | None = Field(
-        None, ge=0, allow_inf_nan=False,
-        description="FOB price for the cocoa product, as reported"
+    cocoa_varieties: list[str] | None = Field(
+        None, description="Cocoa varieties or cultivars, if specified"
     )
-    product_price_currency: str | None = Field(
-        None, description="Currency printed for product_price_fob"
+    bean_source_world_regions: list[BeanSourceWorldRegion] | None = Field(
+        None, description="World regions where the cocoa beans originate"
     )
-    product_volume_kg: float | None = Field(
-        None, ge=0, allow_inf_nan=False,
-        description="Volume in kg of the product supplied by this source"
-    )
-    cocoa_variety: str | None = Field(
-        None, description="Cocoa variety or cultivar, if specified"
-    )
-    product_source_country: str | None = Field(
-        None, description="Country where the direct product supplier is located"
-    )
-    product_source_region: str | None = Field(
-        None, description="Region where the direct product supplier is located"
-    )
-    quantity: float | None = Field(
-        None, ge=0, allow_inf_nan=False,
-        description="Annual quantity in kg, only when the source reports it"
-    )
-    bean_source_world_region: BeanSourceWorldRegion | None = Field(
-        None, description="World region where the cocoa beans originate"
-    )
-    bean_source_country: str | None = Field(
-        None, description="Country where the cocoa beans originate"
-    )
-    # AENDERUNG [15.10.2026]: Mehrlaenderangaben als Gruppe statt Einzellots speichern.
     bean_source_countries: list[str] | None = Field(
-        None,
-        min_length=1,
-        description="Countries in one explicitly reported multi-country sourcing group",
+        None, description="All countries where the cocoa beans originate"
     )
-    bean_source_region: str | None = Field(
-        None, description="Region where the cocoa beans originate"
+    bean_source_regions: list[str] | None = Field(
+        None, description="Regions within the origin countries, as reported"
     )
-    bean_source_village: str | None = Field(
-        None, description="Village where the cocoa beans originate"
+    cocoa_volume_t: float | None = Field(
+        None, ge=0, allow_inf_nan=False,
+        description="Annual cocoa purchase or processing volume in TONNES"
     )
-    bean_source_farm: str | None = Field(
-        None, description="Farm where the cocoa beans originate"
-    )
-    bean_sort: str | None = Field(
-        None, description="Bean sort, grade, or designation as reported"
-    )
-    reported_share_pct: float | None = Field(
-        None,
-        ge=0,
-        le=100,
-        allow_inf_nan=False,
-        description="Reported cocoa sourcing share in percent, attached to the whole stated scope",
+    chocolate_volume_t: float | None = Field(
+        None, ge=0, allow_inf_nan=False,
+        description="Annual chocolate production volume in TONNES"
     )
     reported_product_scope: str | None = Field(
         None,
-        description="Products covered by a reported sourcing share, using the source's wording",
+        description="Products or scope that the reported percentages refer to, in the source's wording",
     )
-    label_Fairtrade: bool | None = None
-    label_Rainforest_Alliance_UTZ: bool | None = None
-    label_EU_Organic: bool | None = None
-    label_Swiss_Bio: bool | None = None
-    label_Organic: bool | None = Field(
-        None, description="Generic organic certification when no specific scheme is named"
-    )
-    label_Demeter: bool | None = None
-    label_Natureland: bool | None = None
-    label_ISO_34101: bool | None = None
-    label_Fair_for_Life: bool | None = None
-    label_FSC: bool | None = None
     label_company_specific: str | None = Field(
-        None, description="Other company-specific label or certification"
+        None, description="Other company-specific label or program name"
     )
-    source_of_information_type: SourceInformationType | None = None
-    source_of_information: str | None = Field(
-        None, description="URL or document identifying the information source"
+    label_company_specific_cocoa_pct: float | None = Field(
+        None, ge=0, le=100, allow_inf_nan=False,
+        description="Share of cocoa in percent covered by the company-specific label",
     )
-
-    # Matching and report metadata retained from the coffee extraction workflow.
-    project_name: str | None = None
-    lot_number: str | None = None
-    exporter_name: str | None = None
-    certification_id: str | None = None
     report_year: int | None = None
 
     @model_validator(mode="after")
-    def validate_source_country_fields(self):
-        # AENDERUNG [15.10.2026]: Leere Lots und globale Kennzahlen ohne Quelle
-        # duerfen nicht als Beschaffungsdatensaetze in die Pipeline gelangen.
-        if self.bean_source_country and self.bean_source_countries:
-            raise ValueError(
-                "Use bean_source_country for one country or bean_source_countries for a group"
-            )
-        content_fields = (
-            field for field in COCOA_LOT_CONTENT_FIELDS
-            if field != "individual_transaction_reported"
-        )
-        if not any(getattr(self, field) is not None for field in content_fields):
-            raise ValueError("CocoaLot requires at least one reported sourcing fact")
-        source_type_is_specific = self.product_source_type not in (None, "other")
-        has_source_location = any((
-            self.product_source_country,
-            self.product_source_region,
-            self.bean_source_world_region,
-            self.bean_source_country,
-            self.bean_source_countries,
-            self.bean_source_region,
-            self.bean_source_village,
-            self.bean_source_farm,
-        ))
-        if not (source_type_is_specific or has_source_location or self.exporter_name or self.lot_number):
-            raise ValueError(
-                "CocoaLot requires a reported supplier type, origin, exporter, or lot"
-            )
+    def validate_profile_content(self):
+        # AENDERUNG [02.11.2026]: Eine Seite ohne Kakao-Beschaffungsfakt
+        # liefert kein Profil.
+        if not any(getattr(self, name) is not None for name in COCOA_PROFILE_CONTENT_FIELDS):
+            raise ValueError("CocoaProfile requires at least one reported sourcing fact")
         return self
 
 
-class CocoaLotList(TolerantesLotModell):
-    """Kakao-Lots und optionale Seiten-Metadaten einer Crawl-Seite."""
+_LABEL_FELDER = {
+    **{
+        f"label_{label}_cocoa_pct": (
+            float | None,
+            Field(
+                None, ge=0, le=100, allow_inf_nan=False,
+                description=f"Share of cocoa in percent that is {label} certified",
+            ),
+        )
+        for label in COCOA_LABELS
+    },
+    **{
+        f"label_{label}_company": (
+            bool | None,
+            Field(
+                None,
+                description=f"True if the company itself is {label} certified",
+            ),
+        )
+        for label in COCOA_LABELS
+    },
+}
 
-    lots: list[CocoaLot] = Field(default_factory=list)
+CocoaProfile = create_model(
+    "CocoaProfile", __base__=_CocoaProfileKern, **_LABEL_FELDER
+)
+CocoaProfile.__doc__ = "Teilprofil eines Herstellers aus einer Seite oder einem Dokument."
+
+
+class CocoaProfileList(TolerantesLotModell):
+    """Profile und Seiten-Metadaten einer Crawl-Seite (hoechstens ein Profil)."""
+
+    lots: list[CocoaProfile] = Field(
+        default_factory=list,
+        description="At most one profile per page or document; empty if no cocoa sourcing facts",
+    )
     page_type: str = "unknown"
     has_lot_data: bool = False
     report_year: int | None = None
 
 
-def cocoa_lot_model_to_dict(
-    lot: CocoaLot,
+def cocoa_profile_to_dict(
+    profile: CocoaProfile,
     url: str,
     company: str,
     page_year: int | None = None,
 ) -> dict:
-    """Wandelt ein validiertes CocoaLot in ein speicherbares Datensatz-Dict um."""
-    data = lot.model_dump(exclude_none=True)
-    data["company"] = (lot.company or company).strip()
+    """Wandelt ein validiertes CocoaProfile in ein speicherbares Dict um.
+
+    Listen werden als JSON-Text abgelegt, Laender normalisiert und dedupliziert.
+    """
+    data = profile.model_dump(exclude_none=True)
+    data["company"] = (profile.company or company).strip()
     data["roaster_name"] = company
     data["source_url"] = url
     data["source_type"] = "llm"
-    data["source_of_information"] = lot.source_of_information or url
 
-    if lot.product_source_country:
-        data["product_source_country"] = normalize_country(
-            lot.product_source_country
-        )
-    if lot.bean_source_country:
-        data["bean_source_country"] = normalize_country(lot.bean_source_country)
-    if lot.bean_source_countries:
-        countries = list(dict.fromkeys(
-            normalize_country(country.strip())
-            for country in lot.bean_source_countries
-            if country.strip()
-        ))
-        if countries:
-            data["bean_source_countries"] = json.dumps(
-                countries, ensure_ascii=False
-            )
+    for name in COCOA_LIST_FIELDS:
+        werte = data.get(name)
+        if not werte:
+            data.pop(name, None)
+            continue
+        if name in _LAENDERLISTEN:
+            werte = [normalize_country(w.strip()) for w in werte if w.strip()]
+        werte = list(dict.fromkeys(werte))
+        if werte:
+            data[name] = json.dumps(werte, ensure_ascii=False)
         else:
-            data.pop("bean_source_countries", None)
-    if lot.product_price_currency:
-        data["product_price_currency"] = normalisiere_waehrung(
-            lot.product_price_currency
-        ) or lot.product_price_currency.strip().upper()
+            data.pop(name, None)
 
-    if not lot.source_of_information_type:
-        data["source_of_information_type"] = (
-            "company report"
-            if url.split("?", 1)[0].lower().endswith(".pdf")
-            else "company website"
-        )
+    data["source_of_information_type"] = json.dumps([
+        "company report"
+        if url.split("?", 1)[0].lower().endswith(".pdf")
+        else "company website"
+    ])
+    data["source_of_information"] = json.dumps([url], ensure_ascii=False)
 
-    year = lot.report_year or page_year or _extract_year_from_url(url)
+    year = profile.report_year or page_year or _extract_year_from_url(url)
     if year and 1900 <= year <= date.today().year + 1:
         data["report_year"] = year
     else:
         data.pop("report_year", None)
 
-    for name in ("product_price_fob", "product_volume_kg", "quantity"):
+    zahlenfelder = (
+        *COCOA_TONNE_FIELDS, *COCOA_LABEL_PCT_FIELDS,
+    )
+    for name in zahlenfelder:
         value = data.get(name)
         if value is not None and (not math.isfinite(value) or value < 0):
             data.pop(name)
+    for name in COCOA_LABEL_COMPANY_FIELDS:
+        if name in data:
+            data[name] = int(bool(data[name]))
 
     return data

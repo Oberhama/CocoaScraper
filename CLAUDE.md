@@ -61,10 +61,13 @@ Siehe auch `AGENTS.md` fuer Verhaltens- und Kommunikationsregeln.
 - **lookup_data.py** — statische Daten: DOMAIN_BLOCKLIST, COUNTRY_MAP, OPENROUTER_MODELS
 - **product_filter.py** — erkennt Nicht-Kaffee-Artikel (Geraete, Abos, Probierpakete)
 - **lot_persistence.py** — dedup_lots, save_lots (roaster_lot_raw)
-- **cocoa_lot_persistence.py** — Cocoa-Dedup und Persistenz getrennt von Kaffee-Regeln
-- **cocoa_lot_fields.py** — gemeinsame Cocoa-Spalten fuer Schema, Migration,
-  Persistenz und Clean-Uebernahme; enthaelt auch Laendergruppen-Anteile,
-  berichteten Produktumfang und generische Organic-Kennzeichnung
+- **cocoa_profile_persistence.py** — Cocoa-Persistenz: EIN Profil je Hersteller
+  (Upsert in raw und clean, bei erneutem Crawl wird gemerged)
+- **cocoa_profile_merge.py** — fasst mehrere Seiten-Profile einer Domain zu
+  einem zusammen (Listen vereinigen, neuestes Jahr gewinnt, Konflikte im Log)
+- **cocoa_profile_fields.py** — gemeinsame Cocoa-Spalten fuer Schema, Migration,
+  Persistenz und Clean-Uebernahme: JSON-Listen, Mengen in Tonnen (`*_t`),
+  je Label zwei Spalten (`label_<X>_cocoa_pct`, `label_<X>_company`)
 - **lot_validator.py** — regelbasierte Plausibilitaetsvalidierung (validation_flags)
 - **fingerprint_matching.py** — 7-Signal-Matching-Engine mit Boost-Regeln (F-10/F-11)
 - **fingerprint_mapping.py** — Exporter-Mapping, REGION_TO_COUNTRY, Zertifikats-Abgleich
@@ -105,9 +108,10 @@ Siehe auch `AGENTS.md` fuer Verhaltens- und Kommunikationsregeln.
 - **llm_config.py** — LLM-Konfiguration, Extraction-Strategien, Modell-Auswahl
 - **litellm_quiet.py** — daempft eine folgenlose LiteLLM-Fehlmeldung (Cold-Storage-Logging zieht den Proxy-Server nach)
 - **llm_validation.py** — Pydantic-Schemas (CoffeeLot), ICO-Detection, lot_model_to_dict
-- **llm_cocoa_models.py** — CocoaLot-Schema und Umwandlung fuer die
-  Schokoladenhersteller-Crawlstrecke; Mehrlaender-Aggregate bleiben ein Eintrag,
-  ihr Prozentanteil wird nicht auf einzelne Laender verteilt
+- **llm_cocoa_models.py** — CocoaProfile-Schema (ein Profil je Hersteller) und
+  Umwandlung fuer die Schokoladenhersteller-Crawlstrecke
+- **llm_cocoa_prompts.py** — Extraktions- und Vision-Prompt fuer das Profilmodell
+  (von llm_config re-exportiert)
 - **llm_lookups.py** — ICO-Formate, Sorten, Aufbereitungen, Siebgroessen, Regionen
 - **llm_field_checks.py** — Feld-Erkennung + Cross-Validierung vertauschter Felder
 - **llm_species.py** — Varietaet→Art-Ableitung (Arabica/Robusta/Liberica)
@@ -144,7 +148,7 @@ Siehe auch `AGENTS.md` fuer Verhaltens- und Kommunikationsregeln.
 constants ← db_schema ← database ← db_migrations (← db_migrations_trade)
 database ← helpers (← lookup_data) ← text_utils, error_responses, net_utils
 lookup_data ← product_filter ← lot_persistence, llm_importer
-helpers ← lot_persistence, cocoa_lot_persistence
+helpers ← lot_persistence, cocoa_profile_persistence
 waehrung ← llm_validation, routes_extract
 llm_lookups ← llm_field_checks ← llm_validation (← fingerprint_mapping, llm_species)
 llm_validation, litellm_quiet ← llm_config
@@ -231,7 +235,7 @@ jeder nachzuziehen gewesen.
 `roaster_lot_raw` (Extraktion) → `roaster_lot_clean` (Normalisierung)
 
 Die aktiven Cocoa-Routen verwenden weiterhin diese Legacy-Tabellen, trennen
-Kakao-Eintraege aber ueber `COCOA_LOT_CONTENT_WHERE_SQL` und eigene Felder.
+Kakao-Eintraege aber ueber `COCOA_PROFILE_CONTENT_WHERE_SQL` und eigene Felder.
 Kakao-Eintraege werden nicht nach Kaffee-Pflichtfeldern wie Preis oder Jahr
 gefiltert; fehlende Werte bleiben leer. Die automatische Cocoa-Folgepipeline
 uebernimmt Herstellerangaben und normalisiert nur die berichteten

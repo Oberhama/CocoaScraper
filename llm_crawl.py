@@ -18,9 +18,9 @@ from crawl4ai import AsyncWebCrawler, CrawlerRunConfig
 from helpers import log_error, log_audit
 from lot_persistence import vereinige_lots
 from llm_cocoa_models import (
-    CocoaLot,
-    CocoaLotList,
-    cocoa_lot_model_to_dict,
+    CocoaProfile,
+    CocoaProfileList,
+    cocoa_profile_to_dict,
 )
 from llm_config import (
     MAX_MODEL_RETRIES,
@@ -121,11 +121,11 @@ async def _crawl_single_page(
     """
     # Defaults fuer Roaster-Kompatibilitaet
     if lot_cls is None:
-        lot_cls = CocoaLot
+        lot_cls = CocoaProfile
     if list_cls is None:
-        list_cls = CocoaLotList
+        list_cls = CocoaProfileList
     if lot_converter is None:
-        lot_converter = cocoa_lot_model_to_dict
+        lot_converter = cocoa_profile_to_dict
     # Scheme-Validierung als Safety Net vor crawler.arun
     if not url.startswith(("http://", "https://")):
         logger.warning(f"[LLM] Ueberspringe nicht-HTTP URL: {url[:80]}")

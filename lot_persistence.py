@@ -15,8 +15,8 @@ from verarbeitungsergebnis import Verarbeitungsergebnis
 from helpers import log_error, _to_float, _url_path_is_pdf
 from product_filter import ist_kein_kaffee_artikel
 from text_utils import normalisiere_lotname
-from cocoa_lot_fields import COCOA_LOT_COLUMNS
-from cocoa_lot_persistence import ist_cocoa_lot, speichere_cocoa_lot
+from cocoa_profile_persistence import ist_cocoa_profil, speichere_cocoa_profil
+from cocoa_profile_merge import fasse_profile_zusammen
 
 logger = logging.getLogger(__name__)
 
@@ -30,28 +30,11 @@ def dedup_lots(lots: list[dict]) -> list[dict]:
     across multiple pages of the same domain."""
     seen = set()
     unique_lots = []
+    # AENDERUNG [02.11.2026]: Cocoa-Teilprofile einer Domain werden zu einem
+    # Profil zusammengefasst statt als einzelne Zeilen behalten.
+    cocoa_profile = [lot for lot in lots if ist_cocoa_profil(lot)]
+    lots = [lot for lot in lots if not ist_cocoa_profil(lot)]
     for lot in lots:
-        if ist_cocoa_lot(lot):
-            key = (
-                "cocoa",
-                lot.get("company", ""),
-                lot.get("product_type", ""),
-                lot.get("product_source_country", ""),
-                lot.get("bean_source_country", ""),
-                lot.get("bean_source_countries", ""),
-                lot.get("bean_source_farm", ""),
-                lot.get("cocoa_variety", ""),
-                lot.get("product_price_fob", ""),
-                lot.get("reported_share_pct", ""),
-                lot.get("reported_product_scope", ""),
-                lot.get("report_year", ""),
-                lot.get("lot_number", ""),
-                lot.get("label_Organic", ""),
-            )
-            if key not in seen:
-                seen.add(key)
-                unique_lots.append(lot)
-            continue
         # AENDERUNG [19.09.2026]: BH-13 — normalisierter Name statt
         # zeichengleichem Vergleich (Text- und Bildpass schreiben denselben
         # Namen leicht verschieden).
@@ -64,7 +47,7 @@ def dedup_lots(lots: list[dict]) -> list[dict]:
         if key not in seen:
             seen.add(key)
             unique_lots.append(lot)
-    return unique_lots
+    return unique_lots + fasse_profile_zusammen(cocoa_profile)
 
 
 def vereinige_lots(*listen: list[dict]) -> list[dict]:
@@ -80,24 +63,13 @@ def vereinige_lots(*listen: list[dict]) -> list[dict]:
     """
     gesehen: set[tuple] = set()
     vereinigt: list[dict] = []
+    cocoa_profile: list[dict] = []
     for liste in listen:
         for lot in liste or []:
-            if ist_cocoa_lot(lot):
-                schluessel = (
-                    "cocoa",
-                    lot.get("company", ""),
-                    lot.get("product_type", ""),
-                    lot.get("product_source_country", ""),
-                    lot.get("bean_source_country", ""),
-                    lot.get("bean_source_farm", ""),
-                    lot.get("cocoa_variety", ""),
-                    lot.get("product_price_fob", ""),
-                    lot.get("report_year", ""),
-                    lot.get("lot_number", ""),
-                )
-                if schluessel not in gesehen:
-                    gesehen.add(schluessel)
-                    vereinigt.append(lot)
+            # AENDERUNG [02.11.2026]: Teilprofile der Extraktionswege werden
+            # zu einem Profil zusammengefasst (Reihenfolge = Prioritaet).
+            if ist_cocoa_profil(lot):
+                cocoa_profile.append(lot)
                 continue
             schluessel = (
                 normalisiere_lotname(lot.get("coffee_name")),
@@ -110,7 +82,7 @@ def vereinige_lots(*listen: list[dict]) -> list[dict]:
                 continue
             gesehen.add(schluessel)
             vereinigt.append(lot)
-    return vereinigt
+    return vereinigt + fasse_profile_zusammen(cocoa_profile)
 
 
 # AENDERUNG [25.08.2026]: F-27 des Fix-Plans — NULL-sichere Duplikatpruefung
@@ -181,12 +153,9 @@ _ERGAENZBARE_FELDER = (
     "processing_method", "producer", "region", "cooperative",
     "region_cooperative", "project_name", "exporter_name", "certification_id",
     "cultivation_system", "organic_status", "altitude_masl", "lot_number",
-    *COCOA_LOT_COLUMNS,
 )
 _ZAHLENFELDER = {"price_fob": "price", "volume_kg": "volume",
-                 "volume_sacks": "volume", "altitude_masl": "volume",
-                 "product_price_fob": "price", "product_volume_kg": "volume",
-                 "quantity": "volume", "reported_share_pct": "volume"}
+                 "volume_sacks": "volume", "altitude_masl": "volume"}
 
 
 def _ergaenze_vorhandenes_lot(conn, lot_id: int, lot: dict) -> None:
@@ -250,20 +219,20 @@ def save_lots(lots: list[dict], roaster_name: str, domain_id: int | None = None)
 
     with get_db() as conn:
         for lot in lots:
-            if ist_cocoa_lot(lot):
+            if ist_cocoa_profil(lot):
                 try:
-                    gespeichert = speichere_cocoa_lot(
+                    gespeichert = speichere_cocoa_profil(
                         conn, lot, roaster_name, domain_id,
-                        _ergaenze_vorhandenes_lot,
                     )
                     if gespeichert:
                         ergebnis.zaehle()
                     else:
-                        _verwerfen("duplikat")
+                        # Vorhandenes Profil wurde aktualisiert, keine neue Zeile.
+                        _verwerfen("vorhandenes_profil_ergaenzt")
                 except Exception as e:
                     _verwerfen("db_fehler")
                     log_error(
-                        "scraper", "db_error", f"Failed to save cocoa lot: {e}",
+                        "scraper", "db_error", f"Failed to save cocoa profile: {e}",
                         lot.get("source_url"), conn=conn,
                     )
                 continue
