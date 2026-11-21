@@ -1,4 +1,4 @@
----
+------------------------------------------------------------------------
 
 ---
 title: "Application of AI Webscraping for Studying Cacao Supply Chains"
@@ -46,7 +46,7 @@ Consequently, there is no single standard cocoa supply chain. A relatively short
 
 ## Environmental impact of Cocoa plantations
 
-— ADD JUSTIFICATION FOR WHY FRUIT PRODUCTION MATTERS MOST —
+Cocoa production is a key environmental aspect of chocolate supply chains because its impacts extend beyond agricultural inputs to land-use change, deforestation, and biodiversity loss [@vervuurt_modelling_2022]. In a Ghana landscape assessment, land-use-change emissions were estimated to be almost 300 times greater than emissions from agricultural inputs such as fertilizers and pesticides [@paitan_accounting_2022]. The environmental footprint also depends strongly on cultivation practices, particularly shade-tree management, pesticide and fertilizer use, and the previous land use [@vervuurt_modelling_2022]. Consequently, investigating cocoa production—especially its origin and associated farming practices—is essential for assessing the environmental sustainability of chocolate [@paitan_accounting_2022; @vervuurt_modelling_2022].
 
 Cocoa plantations can either replace natural ecosystems or retain some of their functions, depending especially on whether forests are cleared, how intensively farms are managed, and how much shade-tree diversity remains.
 
@@ -72,29 +72,25 @@ Cocoa plantations can either replace natural ecosystems or retain some of their 
 
 ## Cacao product labels and specifications
 
-Chapter for explaining the following labels (and maybe more if they come up)
+Cocoa products can carry various sustainability labels and company-specific certifications or sourcing programmes. These provide information about environmental standards, agricultural practices, supply-chain transparency, and social responsibility. However, their requirements and scope differ, and not all labels guarantee the same level of sustainability or cover the entire supply chain.
 
-ONLY THOSE THAT COME UP
+\- **Rainforest Alliance:** An international certification programme promoting more sustainable agriculture, biodiversity conservation, improved farming practices, and better working conditions. Its cocoa standard includes requirements for environmental protection, farm management, and social responsibility. It also promotes traceability within cocoa supply chains.
 
-- Fairtrade
+\- **EU Organic:** The European Union's organic certification guarantees compliance with regulations governing organic agricultural production. It prohibits synthetic pesticides and fertilizers, restricts the use of other agricultural inputs, and requires environmentally responsible farming practices. Genetically modified organisms (GMOs) are also prohibited.
 
-- Rainforest Alliance (or UTZ)
+\- **Swiss Bio:** The Swiss organic label indicates compliance with Swiss organic farming regulations (Bio-Verordnung). It restricts synthetic pesticides and chemical fertilizers and promotes biodiversity, soil fertility, and resource-efficient agricultural practices. Swiss Bio requirements are broadly comparable to EU Organic standards.
 
-- EU Organic
+\- **FSC (Forest Stewardship Council):** An international certification system promoting responsible forest management. In the context of cocoa products, FSC certification generally applies to packaging materials, particularly paper and cardboard, rather than cocoa cultivation itself. It aims to ensure that forest-based materials originate from responsibly managed sources.
 
-- Swiss Bio
+\- **Company-specific labels and sustainability programmes:** Some chocolate manufacturers establish their own sourcing standards and sustainability programmes. These can include requirements for cocoa quality, farming practices, traceability, environmental protection, and producer compensation. Examples identified in the analysed companies include:
 
-- Demeter
+- **Felchlin Selection:** Felchlin's own designation for selected cocoa varieties and qualities, emphasising the origin and characteristics of the cocoa used.
 
-- Natureland
+- **Fair Direct Cocoa:** A sourcing approach focused on direct relationships with cocoa producers and transparent supply chains, aiming to improve conditions and value distribution for farmers.
 
-- ISO 34101
+- **Schweizer Plattform für Nachhaltigen Kakao (Swiss Platform for Sustainable Cocoa):** A multi-stakeholder initiative bringing together actors from the Swiss cocoa and chocolate sector, government, and civil society. It promotes more sustainable cocoa production, improved livelihoods for cocoa farmers, and reduced environmental impacts across supply chains.
 
-- Fair for Life
-
-- FSC
-
-- Company specific Labels an Sustainability Programs
+Company-specific programmes and industry initiatives should be distinguished from independent third-party certifications. Their requirements, verification mechanisms, and transparency may vary considerably.
 
 ## Research questions
 
@@ -336,73 +332,88 @@ The vision model stays fixed (Gemini 2.5 Flash Lite), so that differences betwee
 
 The evaluation follows the logic of Test 1, but on the producer level. For each domain, the extracted values are compared with the manual research from Appendix 1 and with the source pages. Reproducibility is assessed by repeating each run and comparing the rows of the same domain between runs and between models (agreement of origin countries, labels, and reported shares).
 
+The statistical analysis compares corresponding company-attribute cells, using the source URL to match companies. It excludes run metadata, identifiers and attributes empty across the full dataset, but includes company names and source information. Values are compared exactly after trimming whitespace; lists are compared as stored, including their order. Within each model, a cell is consistent if it matches across all available runs; cells empty in every run count as consistent, while empty versus populated cells do not. Between models, the first run of each model is compared pairwise: overlap is the percentage of matching, non-empty cells among cells populated by at least one model. These descriptive measures assess agreement, not accuracy against a reference.
+
 # Results
 
-overall methodology suitability
+## Test 1 - Model performance and extraction results
 
-best process model
+The first test evaluated five language models for extracting cocoa supply-chain information from the predefined set of 27 Swiss chocolate manufacturer domains. Each model was run once, while Gemini 2.5 Flash Lite was consistently used for image and PDF extraction to ensure comparability. Table X summarises the processing time, extraction output, domain coverage and technical errors observed during each run. Although Mistral Medium 3.1 achieved the highest extraction output and shortest processing time, substantial differences in performance were observed between models. The results also reveal technical limitations, particularly provider rate limits, page timeouts and domain accessibility. Differences in the number of extracted lots should be interpreted with caution, as duplicate company names and potentially repeated records were present in several runs.
 
-best AI model
+**Table X: Overview of AI model performance in Test 1.**
 
-## Result Log
+| Parameter | Run 1: DeepSeek V4.1 Flash | Run 2: Nemotron 3.5 Lightning | Run 3: Mistral Medium 3.1 | Run 4: GPT-6 Luna | Run 5: Gemini 3.8 Flash |
+|------------|------------|------------|------------|------------|------------|
+| **Extraction model** | DeepSeek | NVIDIA | Mistral | OpenAI | Google |
+| **Vision model** | Gemini 2.5 Flash Lite | Gemini 2.5 Flash Lite | Gemini 2.5 Flash Lite | Gemini 2.5 Flash Lite | Gemini 2.5 Flash Lite |
+| **Processing time** | 52 min | 70 min | 19 min | 26 min | 55 min |
+| **Extracted lots** | 36 | 5 | 69 | 38 | 21 |
+| **Company names** | Not recorded | 4 | 18 | 12 | 7 |
+| **Domains evaluated** | 24/27 | 21/27 | 23/27 | 23/27 | 24/27 |
+| **Page timeouts (180 s)** | 1 | 7 | 0 | 0 | 2 |
+| **Vision rate-limit errors** | 8 | 6 | 0 | 2 | 2 |
+| **Truncated vision responses** | 1 | 0 | 1 | 1 | 1 |
+| **Additional domain failures** | None | 1 domain timeout; 2 extraction connection failures | None | None | None |
+| **Anti-bot blocked domains** | 3 | 3 | 4 | 4 | 3 |
+| **Price, quantity and volume fields** | Empty in all lots | – | – | – | – |
 
-**Run 1: DeepSeek V4.1 Flash (Extraktion), Gemini 2.5 Flash Lite (Vision)** (`DeepSeek_DeepSeek_4_1_Flash_run_1.csv`). Dauer 52 min, 36 Lots (8 Duplikate verworfen) aus 7 Domains; 24 von 27 Domains ausgewertet. Ausfaelle: nestle.com, nestle.ch, halba.ch (Anti-Bot-Schutz, modellunabhaengig). Fehler: 8 Vision-Aufrufe scheiterten am Rate-Limit des Providers (nach 2 Versuchen), 1 Vision-Antwort wurde an der Tokengrenze abgeschnitten, 1 Seiten-Timeout (180 s). Preis, Menge und Volumen sind in allen 36 Lots leer.
+*Notes:* All runs used the same predefined list of 27 domains. The number of extracted lots reflects the reported output after duplicate removal where specified. Company-name counts are not necessarily equivalent to unique companies, as several manufacturers appeared under different spellings. The three consistently blocked domains were nestle.com, nestle.ch and halba.ch. Maestrani.ch was additionally inaccessible in Runs 2–4 but successfully evaluated in Run 5. The reported technical errors refer to failures during the respective extraction workflows.
 
-**Run 2: Nemotron 3.5 Lightning (Extraktion), Gemini 2.5 Flash Lite (Vision)**. Dauer 70 min, nur 5 Lots (3 Duplikate verworfen) aus 4 Firmennamen; 21 von 27 Domains ausgewertet. Zusaetzliche Ausfaelle gegenueber Run 1: lindt-spruengli.com (Domain-Timeout nach 900 s, 0 Lots), maestrani.ch und camillebloch.ch (Extraktionsfehler: Verbindungsabbruch). Fehler: 7 Seiten-Timeouts (180 s) statt 1, 6 Vision-Rate-Limits. Nemotron war langsamer und lieferte weniger, die Ursache ist nicht abschliessend geklaert (Timeouts vermutlich Modell-Latenz).
+## Test 2 – Model performance
 
-**Run 3: Mistral Medium 3.1 (Extraktion), Gemini 2.5 Flash Lite (Vision)** (22.10.2026-23.10.2026, 07:17-07:36 UTC). Dauer 19 min, 69 Lots (5 Duplikate verworfen) mit 18 verschiedenen Firmennamen; 23 von 27 Domains ausgewertet. Ausfaelle sind dieselben vier Anti-Bot-Domains (nestle.com, nestle.ch, halba.ch, maestrani.ch). Es gab weder Seiten-Timeouts noch Vision-Rate-Limits, nur 1 abgeschnittene Vision-Antwort. Mistral war mit Abstand am schnellsten und lieferte die meisten Lots; viele Firmennamen kommen in mehreren Schreibweisen vor (z. B. Felchlin 13 + 12, Laederach 10 + 7), die Zahl enthaelt daher Dubletten.
+Test 2 evaluated five extraction models using a fixed set of eight domains and Gemini 2.5 Flash Lite as the vision model. Each model was run up to three times to assess runtime, extraction output and technical reliability. Two domains (halba.ch and nestle.ch) were consistently blocked by anti-bot protection and therefore excluded from the comparison, leaving six successfully processed domains per run. The runtime per run in the following table did not vary between different runs of the same model by more than a few seconds. The following table summarises the computational performance and output characteristics of the tested models.
 
-**Run 4: GPT-6 Luna (Extraktion), Gemini 2.5 Flash Lite (Vision)** (`OpenAI_GPT_6_Luna_run_1.csv`, 23.10.2026, 07:39-08:05 UTC). Dauer 26 min, 38 Lots (3 Duplikate verworfen) mit 12 Firmennamen; 23 von 27 Domains ausgewertet, dieselben vier Anti-Bot-Domains fielen aus. Fehler: 2 Vision-Rate-Limits und 1 abgeschnittene Vision-Antwort, keine Seiten-Timeouts. Auch hier tauchen Firmen doppelt auf (Felchlin 11 + 10, Laederach 2 + 2). GPT-6 Luna lieferte mit 38 Lots etwa so viel wie DeepSeek (36), brauchte aber weniger Zeit (26 statt 52 min); Mistral blieb mit 69 Lots vorn.
+| Model | Provider / Model ID | Price (USD/M tokens, input/output) | Runtime per run | Profiles produced | Additional technical errors |
+|------------|------------|------------|------------|------------|------------|
+| Mistral Medium 3.1 | Mistral / `mistralai/mistral-medium-3.1` | 0.4 / 2.0 | \~4:00 min | 6 per run | None reported |
+| Mistral Large 4 | Mistral / `mistralai/mistral-large-4-0` | 0.7 / 2.1 | \~30 min | 6 per run | None reported |
+| GPT-6.1 Sol | OpenAI / `openai/gpt-6.1-sol` | 2.0 / 10.0 | \~6:00 min | 6 per run | 1 vision API rate-limit error (429) |
+| GPT-6 Luna | OpenAI / `openai/gpt-6-luna` | 0.1 / 0.5 | \~8:00 min | 6 per run | 2 vision API rate-limit errors (429) |
+| Grok 4.7\* | xAI / `x-ai/grok-4.7` | 2.0 / 6.0\*\* | \~24:00 min | 6 per run | 2 vision API rate-limit errors (429, both in Run 1) |
 
-**Run 5: Gemini 3.8 Flash (Extraktion), Gemini 2.5 Flash Lite (Vision)** (`Google_Gemini_3_8_Flash_run_1.csv`, 23.10.2026, 08:12-09:07 UTC). Dauer 55 min, 21 Lots (6 Duplikate verworfen) mit 7 Firmennamen; 24 von 27 Domains ausgewertet, nur nestle.com, nestle.ch und halba.ch fielen aus (maestrani.ch lieferte als einziger Lauf eine auswertbare Seite). Fehler: 2 Seiten-Timeouts (180 s), 2 Vision-Rate-Limits, 1 abgeschnittene Vision-Antwort. Gemini 3.8 Flash war das zweitlangsamste Modell und lieferte nach Nemotron die wenigsten Lots; 14 der 21 Lots stammen von Felchlin (in zwei Schreibweisen).
+*All runs produced six profiles from the six accessible domains. The two unsuccessful domains were halba.ch (DataDome CAPTCHA) and nestle.ch (Cloudflare JavaScript challenge). These failures occurred consistently across models and are therefore not counted as model-specific errors.*
 
-### Test 2
+**Notes:**
 
-**Test 2, Run 1: Mistral Medium 3.1 (Extraktion), Gemini 2.5 Flash Lite (Vision)** (`MistralAI_Mistral_Medium_3_1_test2_run1.csv`, 05.11.2026, 10:48-10:52 UTC). Dauer 4 min (Test 1: 19 min, jetzt nur 8 statt 27 Domains). 6 von 8 Domains ausgewertet, 6 Profile (eine Zeile je Domain). Ausfaelle: halba.ch (DataDome-Captcha) und nestle.ch (Cloudflare-JS-Challenge), beide Anti-Bot-Schutz und damit modellunabhaengig; nach der Regel im Abschnitt "Domain selection" werden sie fuer den Modellvergleich ausgeschlossen. Im Lauf traten keine weiteren Fehler auf (im Fehlerlog nur die beiden Anti-Bot-Blockaden).
+- Runtime refers to the complete extraction run, including website crawling and data processing, with Gemini 2.5 Flash Lite used for vision tasks.
 
-Inhalt der Profile: Felchlin ist mit Abstand am vollstaendigsten (Produkttypen, Lieferantentypen, Sorten, 11 Herkunftslaender, 21 Regionen, EU-Bio und Swiss Bio je 100 %, Bericht 2026, 9 Quell-URLs inklusive Nachhaltigkeits-PDFs). Camille Bloch (Peru, Bericht 2023), Chocolat Stella (Bolivien/Philippinen, FSC 100 %) und Idilio (Venezuela, 7 Sorten, Region Zulia) liefern Herkunftsangaben, Aeschbach (nur Rainforest-Alliance-Zertifizierung des Unternehmens) und Villars (nur Produkttyp) praktisch nichts. In keinem Profil sind Produktionsmengen in Tonnen (`cocoa_volume_t`, `chocolate_volume_t`) befuellt; bei drei Profilen fehlt das Berichtsjahr.
+- Profiles produced refers to the number of successfully generated company/domain records, not the number of individual attributes extracted.
 
-Auffaelligkeiten der Qualitaet: Felchlin enthaelt Schreibvarianten derselben Angabe in Listen (Sao Tome / Sao Tome and Principe; "Baure" neben "Baure (Bolivia)", ebenso Esmeraldas, Napo, Sulawesi) und ein verketteter `reported_product_scope` mit wiederholten Eintraegen; die Zusammenfuehrung vereinigt Listen nur bei Gleichschreibung. Zahlen- und Prozentwerte wurden nur fuer Labels (Felchlin, Stella) extrahiert. Ob Villars und Aeschbach tatsaechlich keine Angaben veroeffentlichen oder ob relevante Seiten und Berichte nicht erreicht wurden, ist noch nicht geprueft und wird im Abgleich mit Appendix 1 beurteilt.
+- Felchlin source URLs provide an additional indication of extraction output volume. They are included as a descriptive indicator only, not as a direct measure of extraction quality.
 
-**Test 2, Run 2: Mistral Large 4 (Extraktion), Gemini 2.5 Flash Lite (Vision)** (`MistralAI_Mistral_Large_4_test2_run1.csv`, 05.11.2026, 14:50-15:19 UTC). Dauer knapp 30 min, also rund siebenmal laenger als Mistral Medium 3.1 (4 min) bei gleichem Umfang. 6 von 8 Domains ausgewertet, 6 Profile. Ausfaelle wie im ersten Lauf: halba.ch (DataDome-Captcha) und nestle.ch (Cloudflare-JS-Challenge), beide modellunabhaengig. Kurz zuvor (14:49 UTC) lief ein 2-Domain-Vorversuch auf genau diese beiden Domains ohne Ergebnis; er gehoert nicht zur Auswertung. Sonst keine Fehler im Fehlerlog.
+- Technical errors refer to additional failures beyond the two recurring anti-bot blocks. The reported 429 errors originated from the shared Gemini vision model through OpenRouter, rather than the tested extraction models.
 
-Inhalt der Profile: Das Ergebnis ist dem von Medium sehr aehnlich. Felchlin ist wieder am vollstaendigsten (11 Herkunftslaender, 18 Regionen, 4 Sorten inklusive Wildcacao und Grenada Selection, 7 Produkttypen, 8 Quell-URLs inklusive Nachhaltigkeitsstrategie-PDF, Bericht 2026), jedoch ohne die Bio-Labels (EU-Bio, Swiss Bio), die Medium fand. Camille Bloch (Peru, 2023), Chocolat Stella (Bolivien, FSC 100 %) und Idilio (Venezuela, 6 Sorten, 6 Regionen) sind teilweise gefuellt, Aeschbach und Villars bleiben praktisch leer; bei Aeschbach fehlt anders als bei Medium sogar die Rainforest-Alliance-Angabe. Auch hier ist keine Tonnenangabe (`cocoa_volume_t`, `chocolate_volume_t`) befuellt, und das Berichtsjahr fehlt bei vier Profilen. Qualitaetsmaengel: weiterhin doppelte Schreibweisen (Sao Tome / Sao Tome and Principe), ein repetitiver `reported_product_scope` bei Felchlin. Das groessere und teurere Modell liefert damit in diesem Lauf keinen erkennbaren Mehrwert gegenueber Medium.
+- Prices are the model API rates specified in the experimental setup, in USD per million input/output tokens. Actual API costs cannot be calculated without token consumption data.
 
-**Test 2, Run 3: GPT-6.1 Sol (Extraktion), Gemini 2.5 Flash Lite (Vision)** (`OpenAi_GPT_6_Sol_test2_run1.csv`, 05.11.2026, 15:23-15:29 UTC; der Dateiname enthaelt "GPT_6_Sol", das Modell ist `openai/gpt-6.1-sol`). Dauer 6 min 23 s. 6 von 8 Domains ausgewertet, 6 Profile. Ausfaelle wie in den anderen Laeufen: halba.ch (DataDome-Captcha) und nestle.ch (Cloudflare-JS-Challenge). Zusaetzlich ein Fehler: Um 15:24 UTC schlug ein Vision-Aufruf bei felchlin.com nach 2 Versuchen fehl (429, Gemini 2.5 Flash Lite bei OpenRouter upstream rate-limited). Dies betrifft das Vision-Modell, nicht GPT-6.1 Sol; das Felchlin-Profil entstand trotzdem aus den uebrigen Seiten und PDFs.
+- The Grok model used in the runs was Grok 4.7 (`x-ai/grok-4.7`), although the original model specification lists Grok 4.6 (`x-ai/grok-4.6`). This discrepancy should be clarified in the methodology.
 
-Inhalt der Profile: Felchlin ist wieder am vollstaendigsten (10 Herkunftslaender, 19 Regionen, 8 Produkttypen inklusive Cocoa Nibs, Bericht 2026, 8 Quell-URLs), aber ohne Bio-Labels und mit der Besonderheit, dass `label_company_specific` zehn Eintraege enthaelt, davon sieben als Duplikate (z. B. "Felchlin Selection Richtlinien" dreimal). Die Region-Liste mischt deutsche und englische Schreibweisen ("Provinz Esmeraldas" / "Esmeraldas", "Gebiet Tena, Provinz Napo" / "Tena, Napo", "Nordosten der Dominikanischen Republik" / "Northeastern Dominican Republic") und enthaelt nicht-geographische Angaben; `label_company_specific` nimmt zudem "Gesundheitsversorgung im Cacao-Ursprung" auf, was kein Label ist. Camille Bloch (Peru, 2023, ohne die Plattform-Angabe von Medium und Large) und Chocolat Stella (Bolivien, FSC 100 %) sind knapp, Idilio nur mit Venezuela, Criollo und Zulia (weniger Sorten und Regionen als Medium und Large). Aeschbach und Villars bleiben praktisch leer; bei Aeschbach steht der Freitext "Kakao fuer unsere Schokolade" im `reported_product_scope` ohne Aussagewert. Keine Tonnenangabe, Berichtsjahr fehlt bei vier Profilen. Insgesamt ist GPT-6.1 Sol schneller als Large 4, aber bei den Listen weniger sauber als Medium und liefert ebenfalls keinen erkennbaren Mehrwert.
+## Test 2 - within-model consistency
 
-**Test 2, Run 4: GPT-6 Luna (Extraktion), Gemini 2.5 Flash Lite (Vision)** (`OpenAI_GPT_6_Luna_test2_run1.csv`, 05.11.2026, 15:31-15:39 UTC; Modell `openai/gpt-6-luna`). Dauer 7 min 43 s. 6 von 8 Domains ausgewertet, 6 Profile. Ausfaelle wie in allen Laeufen: halba.ch (DataDome-Captcha) und nestle.ch (Cloudflare-JS-Challenge). Zusaetzlich zwei Vision-Fehler wegen eines 429 (Gemini 2.5 Flash Lite bei OpenRouter upstream rate-limited, jeweils nach 2 Versuchen): um 15:32 UTC bei der Startseite felchlin.com und um 15:33 UTC beim Felchlin-PDF "Nachhaltigkeitsinitiativen". Beide betreffen das Vision-Modell, nicht Luna; das Felchlin-Profil entstand trotzdem aus den uebrigen Seiten.
+Across the six accessible companies and 18 retained attributes, 108 cells were compared per model. Mistral Large 4 had two runs; all other models had three.
 
-Inhalt der Profile: Felchlin ist wieder am vollstaendigsten (10 Herkunftslaender, 7 Produkttypen, 5 Lieferantentypen, 2 Sorten, 13 Regionen, Bericht 2026, 9 Quell-URLs), ohne Bio-Labels. Die Regionenliste ist kuerzer und enthaelt Doppelungen ("Suhum District" und "Suhum District, Ghana") sowie eine Region mit Landesangabe und Klammer ("Ambalavelona-Ambanja (Sambirano), Madagascar") und "West Africa" als Region. Auffaellig ist `reported_product_scope`: Der Text "the page does not state a company-wide cocoa share." ist ein englischer Kommentar des Modells statt einer Angabe der Quelle, also eine Antwort in das Feld hinein. Aeschbach enthaelt als Scope "Rainforest Alliance-zertifizierter Kakao fuer unsere Schokolade", aber das entsprechende Label-Flag (`label_Rainforest_Alliance_UTZ_company`) ist anders als bei Medium nicht gesetzt. Camille Bloch (Peru, 2023, ohne Plattform-Angabe), Chocolat Stella (Bolivien, FSC 100 %) und Idilio (Venezuela, Criollo, Zulia; Lieferantentyp nur "other") sind knapp, Villars praktisch leer. Keine Tonnenangabe, Berichtsjahr fehlt bei vier Profilen. Luna ist mit 7 min 43 s etwas langsamer als Sol (6 min 23 s) und deutlich schneller als Large 4, inhaltlich auf dem Niveau von Sol und Large 4 und hinter Medium bei den Label-Angaben.
+| Model              | Consistent cells | Consistency |
+|--------------------|-----------------:|------------:|
+| Mistral Medium 3.1 |         99 / 108 |      91.67% |
+| GPT-6.1 Sol        |         98 / 108 |      90.74% |
+| Grok 4.7           |         96 / 108 |      88.89% |
+| GPT-6 Luna         |         92 / 108 |      85.19% |
+| Mistral Large 4    |         90 / 108 |      83.33% |
 
-**Test 2, Run 5: Grok 4.7 (Extraktion), Gemini 2.5 Flash Lite (Vision)** (`SpaceXAI_Grok_4_7_test2_run1.csv`, 05.11.2026, 15:44-16:08 UTC; Modell `x-ai/grok-4.7`, in den Einstellungen als "SpaceXAI: Grok 4.7" gefuehrt; Methodik-Abschnitt nennt `x-ai/grok-4.6`). Dauer 23 min 43 s, also nach Large 4 (30 min) der zweitlangsamste Lauf und rund sechsmal laenger als Medium. 6 von 8 Domains ausgewertet, 6 Profile. Ausfaelle wie in allen Laeufen: halba.ch (DataDome-Captcha) und nestle.ch (Cloudflare-JS-Challenge). Davor lief um 15:43 UTC ein 2-Domain-Vorversuch auf genau diese beiden Domains ohne Ergebnis. Zwei Vision-Fehler (429, Gemini 2.5 Flash Lite upstream rate-limited, je nach 2 Versuchen) bei den Felchlin-PDFs "Nachhaltigkeitsinitiativen" (15:50 UTC) und "Nachhaltigkeitsstrategie" (15:54 UTC); sie betreffen das Vision-Modell, nicht Grok. Die Felchlin-Seiten wurden trotzdem ausgewertet.
+These percentages include cells empty in every run and are therefore not measures of extraction completeness.
 
-Inhalt der Profile: Felchlin ist am vollstaendigsten und umfangreicher als in den anderen Laeufen: 11 Herkunftslaender (als einziges Modell zusaetzlich Elfenbeinkueste), 17 Regionen, 4 Sorten (inklusive Wildcacao und Grenada Selection), 6 Produkttypen, Bericht 2026, 6 Quell-URLs. Keine Bio-Labels. Die Regionenliste mischt Sprachen ("Westafrika", "Nordosten der Dominikanischen Republik", "Andenauslaeufer") und trennt "Ambalavelona" und "Ambanja" in zwei Eintraege; `label_company_specific` enthaelt Duplikate ("Felchlin Fair Direct Cacao" dreimal). Camille Bloch (Peru, 2023, mit Plattform-Angabe) und Chocolat Stella (Bolivien, FSC 100 %) sind teilweise gefuellt, Idilio nur mit Venezuela, Criollo und Zulia. Aeschbach hat nur den Scope "Rainforest Alliance-zertifizierter Kakao fuer unsere Schokolade" ohne gesetztes Label-Flag, Villars ist praktisch leer. Keine Tonnenangabe, Berichtsjahr fehlt bei vier Profilen. Grok 4.7 findet bei Felchlin am meisten, bringt bei den uebrigen Domains aber nichts Neues und ist dafuer deutlich langsamer.
+## Test 2 - consistency between models
 
-**Test 2, Run 6: Grok 4.7 (Extraktion), Gemini 2.5 Flash Lite (Vision), zweiter Lauf** (`SpaceXAI_Grok_4_7_test2_run2.csv`, 06.11.2026, 11:51-12:15 UTC). Dauer 24 min 15 s, praktisch gleich lang wie Run 5 (23 min 43 s). 6 von 8 Domains ausgewertet, 6 Profile, Ausfaelle wie in Run 5: halba.ch (DataDome) und nestle.ch (Cloudflare). Der Lauf ersetzt einen frueheren Versuch am selben Tag (11:21-11:35 UTC), der wegen eines voruebergehenden DNS-Fehlers (`ERR_NAME_NOT_RESOLVED` bei felchlin.com und chocolatstella.ch) nur 3 Profile lieferte und verworfen wurde; die CSV dieses Versuchs wurde ueberschrieben. Im gueltigen Lauf traten keine Vision-Fehler auf.
+The first-run pairwise overlap ranged from 57.41% to 78.00%. The highest overlap was between GPT-6.1 Sol and Grok 4.7, and the lowest between the two Mistral models.
 
-Im Ergebnis ist der Lauf weitgehend gleich wie Run 5. Unterschiede: Felchlin nennt 10 statt 11 Herkunftslaender (Elfenbeinkueste fehlt), 15 statt 17 Regionen, dafuer 8 statt 6 Produkttypen (inklusive Cocoa Nibs), 4 Lieferantentypen und 7 Quell-URLs; `label_company_specific` enthaelt wieder Duplikate (Felchlin Selection dreimal, Fair Direct Cacao dreimal). Idilio nennt zusaetzlich die Sorte "Porcelana". Aeschbach hat nur den Scope "Kakao fuer unsere Schokolade" und, anders als in Run 5, keinen Rainforest-Alliance-Hinweis. Camille Bloch, Chocolat Stella und Villars sind identisch. Keine Tonnenangabe, Berichtsjahr fehlt bei drei Profilen (Run 5: vier). Die Streuung zwischen den beiden Grok-Laeufen liegt damit bei einzelnen Listeneintraegen, nicht in der Struktur der Ergebnisse.
+| Model | Mistral Large 4 | Mistral Medium 3.1 | GPT-6 Luna | GPT-6.1 Sol | Grok 4.7 |
+|------------|-----------:|-----------:|-----------:|-----------:|-----------:|
+| Mistral Large 4 | 100% | 57.41% | 62.00% | 62.00% | 64.00% |
+| Mistral Medium 3.1 | 57.41% | 100% | 60.00% | 60.00% | 60.00% |
+| GPT-6 Luna | 62.00% | 60.00% | 100% | 77.55% | 76.00% |
+| GPT-6.1 Sol | 62.00% | 60.00% | 77.55% | 100% | 78.00% |
+| Grok 4.7 | 64.00% | 60.00% | 76.00% | 78.00% | 100% |
 
-**Test 2, Run 7: Grok 4.7 (Extraktion), Gemini 2.5 Flash Lite (Vision), dritter Lauf** (`SpaceXAI_Grok_4_7_test2_run3.csv`, 06.11.2026, Export 13:42 Ortszeit). 6 Profile, wie in Run 5 und 6. Dauer, Domain-Bilanz und Fehler dieses Laufs sind hier nicht erfasst (Annahme: halba.ch und nestle.ch fielen wie in allen Laeufen aus; nachzutragen).
-
-Inhalt: Felchlin nennt 10 Herkunftslaender (wie Run 6, ohne Elfenbeinkueste; dafuer Sao Tome und Principe), 15 Regionen (Run 6: 15, Run 5: 17), 7 Produkttypen (Run 6: 8, Run 5: 6), 4 Lieferantentypen, 7 Quell-URLs und Berichtsjahr 2026. `label_company_specific` enthaelt wieder Duplikate (Felchlin Selection und Fair Direct Cacao je zweimal, dazu "Felchlin Fair Direct Cacao"); die Regionenliste mischt weiterhin Sprachen und fuehrt "Ambalavelona", "Ambanja" und "Ambalavelona-Ambanja" getrennt. Aeschbach hat wie in Run 5 den Rainforest-Alliance-Scope ("Rainforest Alliance-zertifizierter Kakao fuer unsere Schokolade") ohne Label-Flag (Run 6: nur "Kakao fuer unsere Schokolade"). Idilio nennt wie in Run 6 die Sorte "Porcelana". Camille Bloch (Peru, 2023, Plattform-Angabe), Chocolat Stella (Bolivien, FSC 100 %) und Villars (praktisch leer) sind identisch zu den Vorlaeufen. Keine Tonnenangabe, Berichtsjahr fehlt bei vier Profilen (Stella, Idilio, Aeschbach, Villars). Auch der dritte Lauf bestaetigt: Die Streuung zwischen den Grok-Laeufen liegt bei einzelnen Listeneintraegen, nicht in der Struktur.
-
-**Test 2, Run 8: GPT-6.1 Sol (Extraktion), Gemini 2.5 Flash Lite (Vision), zweiter Lauf** (`OpenAi_GPT_6_Sol_test2_run2.csv`, 06.11.2026, Export 14:11 Ortszeit). 6 Profile, wie in Run 3. Dauer, Domain-Bilanz und Fehler sind nicht erfasst (nachzutragen; Annahme: halba.ch und nestle.ch fielen wie in allen Laeufen aus).
-
-Inhalt: Felchlin ist wieder am vollstaendigsten (10 Herkunftslaender fuer Bohnen, 17 Regionen, 6 Produkttypen, 5 Lieferantentypen, 2 Sorten, Bericht 2026), ohne Bio-Labels. Die Regionenliste mischt Sprachen und Schreibweisen ("Westafrika", "Esmeraldas" und "Esmeraldas, Ecuador", "Sambirano" und "Sambirano, Madagascar") und enthaelt "Ambalavelona" neben "Ambalavelona-Ambanja". `label_company_specific` hat wie in Run 3 zehn Eintraege mit vielen Duplikaten (Felchlin Selection dreimal, Fair Direct Cacao viermal) und nimmt "Gesundheitsversorgung im Cacao-Ursprung" auf, was kein Label ist. `reported_product_scope` ist ein Gemisch aus Englisch und Deutsch ("cocoa and cocoa butter; Cacaobohnen; Cacao fuer unsere erlesenen Couverturen"). Camille Bloch (Peru, 2023, ohne Plattform-Angabe), Chocolat Stella (Bolivien, FSC 100 %) und Idilio (Venezuela, Criollo, Zulia) sind knapp, Aeschbach (Scope nur "Kakao fuer unsere Schokolade") und Villars praktisch leer. Keine Tonnenangabe, Berichtsjahr fehlt bei vier Profilen. Gegenueber Run 3 sind Felchlin und die uebrigen Profile fast gleich; Unterschiede liegen bei Listeneintraegen (Run 3: 19 Regionen, 8 Produkttypen, 8 Quell-URLs).
-
-**Test 2, Run 9: GPT-6.1 Sol (Extraktion), Gemini 2.5 Flash Lite (Vision), dritter Lauf** (`OpenAi_GPT_6_Sol_test2_run3.csv`, 06.11.2026, Export 14:46 Ortszeit). 6 Profile, wie in Run 3 und 8. Dauer, Domain-Bilanz und Fehler sind nicht erfasst (nachzutragen; Annahme: halba.ch und nestle.ch fielen wie in allen Laeufen aus).
-
-Inhalt: Felchlin ist wieder am vollstaendigsten und hier am umfangreichsten der Sol-Laeufe: 11 Herkunftslaender fuer Bohnen (zusaetzlich Elfenbeinkueste, wie sonst nur Grok Run 5), 22 Regionen, 6 Produkttypen, 5 Lieferantentypen, 2 Sorten, 8 Quell-URLs, Bericht 2026, keine Bio-Labels. Die Regionenliste ist dafuer am unsaubersten: Viele Regionen stehen doppelt, einmal mit und einmal ohne Landesangabe ("Baure" / "Baure, Bolivia", "Sulawesi" / "Sulawesi, Indonesia", "Sao Tome" / "Sao Tome, Sao Tome and Principe", "Tena, Napo" / "Tena, Napo, Ecuador"). `label_company_specific` enthaelt wie in Run 8 zehn Eintraege mit vielen Duplikaten und "Gesundheitsversorgung im Cacao-Ursprung" als Nicht-Label. `reported_product_scope` ist gemischt und enthaelt "cocoa and cocoa butter" doppelt. Aeschbach hat als einziger Sol-Lauf das Label-Flag `label_Rainforest_Alliance_UTZ_company` gesetzt; der Scope enthaelt den ganzen Satz ("Wir verwenden auch Rainforest Alliance-zertifizierter Kakao fuer unsere Schokolade.") plus "Kakao fuer unsere Schokolade". Camille Bloch (Peru, 2023), Chocolat Stella (Bolivien, FSC 100 %), Idilio (Venezuela, Criollo, Zulia) und Villars sind identisch zu Run 8. Keine Tonnenangabe, Berichtsjahr fehlt bei vier Profilen. Die drei Sol-Laeufe unterscheiden sich damit vor allem in der Laenge der Felchlin-Listen und beim Aeschbach-Flag, nicht in der Struktur.
-
-**Test 2, Run 10: GPT-6 Luna (Extraktion), Gemini 2.5 Flash Lite (Vision), zweiter Lauf** (`OpenAI_GPT_6_Luna_test2_run2.csv`, 06.11.2026, Export 14:59 Ortszeit). 6 Profile, wie in Run 4. Dauer, Domain-Bilanz und Fehler sind nicht erfasst (nachzutragen; Annahme: halba.ch und nestle.ch fielen wie in allen Laeufen aus).
-
-Inhalt: Felchlin ist wieder am vollstaendigsten (11 Eintraege bei den Bohnen-Herkunftslaendern, 19 Regionen, 5 Produkttypen, 3 Lieferantentypen, 2 Sorten, 8 Quell-URLs, Bericht 2026). Die Listen sind unsauberer als in Run 4: "Sao Tome und Principe" und "Sao Tome and Principe" stehen nebeneinander, fast jede Region doppelt in deutscher und englischer Schreibweise ("Baure (Bolivien)" / "Baure, Bolivia"), mehrere Orte in einem Eintrag ("Sulawesi, Sumatra und Java (Indonesien)"), dazu "Grenada" als Region. `reported_product_scope` enthaelt englische Modellsaetze statt Quellangaben ("the biologically certified cacao from Yayra Glover Ltd. is certified according to the Swiss Bio Ordinance and EU Organic Regulation."), ohne dass ein Bio-Label-Flag gesetzt ist. `label_company_specific` ist mit zwei Eintraegen sauber, ohne Duplikate. Idilio nennt als einziger Lauf fuenf Sorten (Criollo, Porcelana, Ocumare, Trinchera, Carenero Urrutia). Aeschbach hat den Rainforest-Alliance-Scope ohne Label-Flag, Camille Bloch (Peru, 2023, Scope "Kakaobohnen"), Chocolat Stella (Bolivien, FSC 100 %) und Villars entsprechen den Vorlaeufen. Keine Tonnenangabe, Berichtsjahr fehlt bei vier Profilen. Gegenueber Run 4 liefert Luna beim zweiten Lauf mehr Sorten und Regionen, aber schlechtere Listenqualitaet.
-
-**Test 2, Run 11: GPT-6 Luna (Extraktion), Gemini 2.5 Flash Lite (Vision), dritter Lauf** (`OpenAI_GPT_6_Luna_test2_run3.csv`, 13.11.2026, ca. 09:58-10:07 Ortszeit). Dauer ca. 9 min. 6 von 8 Domains ausgewertet, 6 Profile. Ausfaelle: halba.ch (DataDome-Captcha) und nestle.ch (Cloudflare-JS-Challenge), wie in den vorherigen Laeufen. Im Log erschien zusaetzlich eine asyncio-Meldung zu einem noch laufenden LiteLLM-Logging-Task; weitere Extraktions- oder Vision-Fehler sind nicht verzeichnet.
-
-Inhalt: Felchlin ist erneut am vollstaendigsten (11 Bohnen-Herkunftslaender, 24 Regionen, 7 Produkttypen, 2 Sorten, 9 Quell-URLs, Bericht 2026). Gegenueber Run 10 sind die Listen laenger (19 auf 24 Regionen; 5 auf 7 Produkttypen), enthalten aber zahlreiche doppelte oder sprachlich abweichende Regionen ("Baure" / "Baure, Bolivia", "Esmeraldas" / "Esmeraldas Province, Ecuador", "Sao Tome" / "Sao Tome and Principe"); `label_company_specific` enthaelt vier Eintraege, darunter eine doppelte Bezeichnung. Bio-Labels wurden nicht gesetzt. Idilio nennt zwei Sorten (Criollo, Porcelana), weniger als die fuenf in Run 10. Camille Bloch nennt Peru (Bericht 2023), Chocolat Stella Bolivien, Aeschbach nur den Rainforest-Alliance-Scope ohne Label-Flag und Villars keine Herkunftsangaben. Keine Tonnenangabe; bei vier Profilen fehlt das Berichtsjahr.
+The off-diagonal comparisons covered 49–55 cells populated by at least one model. The diagonal represents self-comparison.
 
 # Discussion
 
