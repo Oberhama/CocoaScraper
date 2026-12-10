@@ -1,0 +1,11 @@
+model_1,model_2,cells_with_data,matching_cells,overlap_percentage
+MistralAI_Mistral_Large_4,MistralAI_Mistral_Medium_3_1,41,22,53.65853658536585
+MistralAI_Mistral_Large_4,OpenAI_GPT_6_Luna,39,26,66.66666666666667
+MistralAI_Mistral_Large_4,OpenAi_GPT_6_Sol,42,28,66.66666666666667
+MistralAI_Mistral_Large_4,SpaceXAI_Grok_4_6,41,29,70.73170731707317
+MistralAI_Mistral_Medium_3_1,OpenAI_GPT_6_Luna,41,23,56.09756097560975
+MistralAI_Mistral_Medium_3_1,OpenAi_GPT_6_Sol,41,25,60.97560975609756
+MistralAI_Mistral_Medium_3_1,SpaceXAI_Grok_4_6,42,25,59.523809523809526
+OpenAI_GPT_6_Luna,OpenAi_GPT_6_Sol,41,30,73.17073170731707
+OpenAI_GPT_6_Luna,SpaceXAI_Grok_4_6,40,25,62.5
+OpenAi_GPT_6_Sol,SpaceXAI_Grok_4_6,41,27,65.85365853658537

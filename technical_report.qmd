@@ -1,14 +1,14 @@
-------------------------------------------------------------------------
-
 ---
 title: "Application of AI Webscraping for Studying Cacao Supply Chains"
 author: "Manuel Oberhänsli"
 format:
   html:
     toc: true
-    toc-depth: 2
+    toc-depth: 1
+    toc-location: left
     number-sections: true
     number-depth: 2
+    embed-resources: true
 
 bibliography: references.bib
 csl: apa.csl
@@ -30,7 +30,19 @@ Comprehensive and high-quality supply chain data are particularly important for 
 
 This study investigates the use of AI-based web scraping to obtain detailed information on the cocoa supply chains of Swiss chocolate manufacturers. The main questions are which manufacturers source cocoa from which origins and, where possible, what environmentally relevant characteristics can be identified regarding cocoa production. The methodology is based on an existing approach developed for coffee supply chains and is adapted where necessary to the specific characteristics of cocoa. In addition to applying AI-based web scraping, a central aim of the study is to evaluate the quality of the resulting data by comparing repeated applications of the same models, different AI models, and the generated information with the underlying sources.
 
-## Cacao Supply Chain Structure
+## AI-based web scraping
+
+AI-based web scraping combines conventional website retrieval with language models that interpret page content and extract it into a predefined structure. The software was adapted from an existing coffee supply-chain scraper to collect information published by Swiss chocolate manufacturers.
+
+**Domain discovery and screening:** Potential source domains are identified via the Brave Search and Exa APIs, using predefined and custom queries on chocolate manufacturers and cocoa sourcing. Results are reduced to unique, valid domains. The user can inspect and correct these decisions, which matters because automated screening can produce false positives or fail to assess a site.
+
+**Crawling and extraction:** The crawler visits eligible sites, prioritizes links likely to contain sourcing, sustainability, and transparency information, and retrieves content with Crawl4AI and a browser. A configurable LLM extracts data according to a prompt and schema, leaving unsupported values empty. A vision model can interpret images and screenshots. Limits apply per domain: at most eight HTML pages and five PDFs, so not every page or report is necessarily inspected.
+
+**Merging and storage:** Extractions from several pages are merged per manufacturer (merge rules: see Test 2 in the Methodology). Data is stored in SQLite (raw to clean table), country names are normalized via a lookup table rather than an LLM, and results can be exported as CSV.
+
+**Setup:** The application is a local server with a browser interface, requiring the project dependencies, the Playwright Chromium browser, and API keys (Brave, Exa and OpenRouter).
+
+## Cocoa Supply Chain Structure
 
 Cocoa is primarily cultivated in Latin America, West Africa, Southeast Asia, and Oceania. The processing of cocoa begins with the cultivation and harvesting of the cocoa fruit. After harvesting, the cocoa beans are removed from the pods and, together with the surrounding pulp, undergo fermentation. The beans are then dried, usually on or near the farm. These fermented and dried cocoa beans represent the main form in which cocoa is traded internationally.
 
@@ -44,7 +56,7 @@ Chocolate manufacturers ultimately produce chocolate products that are sold to c
 
 Consequently, there is no single standard cocoa supply chain. A relatively short supply chain may connect a farmer or cooperative directly with a small bean-to-bar manufacturer, while an industrial supply chain can involve several intermediaries, traders, processors, and international transport stages before cocoa reaches the chocolate manufacturer. The same intermediate cocoa products can also enter different supply chains at different stages, making the origin of the cocoa used in a final chocolate product potentially difficult to trace.
 
-## Environmental impact of Cocoa plantations
+## Environmental impact of cocoa plantations
 
 Cocoa production is a key environmental aspect of chocolate supply chains because its impacts extend beyond agricultural inputs to land-use change, deforestation, and biodiversity loss [@vervuurt_modelling_2022]. In a Ghana landscape assessment, land-use-change emissions were estimated to be almost 300 times greater than emissions from agricultural inputs such as fertilizers and pesticides [@paitan_accounting_2022]. The environmental footprint also depends strongly on cultivation practices, particularly shade-tree management, pesticide and fertilizer use, and the previous land use [@vervuurt_modelling_2022]. Consequently, investigating cocoa production—especially its origin and associated farming practices—is essential for assessing the environmental sustainability of chocolate [@paitan_accounting_2022; @vervuurt_modelling_2022].
 
@@ -70,7 +82,7 @@ Cocoa plantations can either replace natural ecosystems or retain some of their 
 
 - **Resilience and soil-related benefits:** Agroforestry can help with climate adaptation and soil fertility, while tree products may diversify farm outputs; outcomes depend on tree composition and how the farm is managed [@tschora_co-benefits_2020].
 
-## Cacao product labels and specifications
+## Cocoa product labels and specifications
 
 Cocoa products can carry various sustainability labels and company-specific certifications or sourcing programmes. These provide information about environmental standards, agricultural practices, supply-chain transparency, and social responsibility. However, their requirements and scope differ, and not all labels guarantee the same level of sustainability or cover the entire supply chain.
 
@@ -94,7 +106,7 @@ Company-specific programmes and industry initiatives should be distinguished fro
 
 ## Research questions
 
-This study investigates the application of AI-based web scraping for collecting and structuring information on the cocoa supply chains of Swiss chocolate manufacturers. The first research question addresses how AI can be implemented to identify relevant supply-chain information, including cocoa origins, intermediate products, production practices, certifications, and environmental characteristics. The second research question examines the reliability and reproducibility of the data generated by AI-based web scraping by comparing repeated extractions, different AI models, and the generated information with the underlying sources.
+The first research question addresses how AI can be implemented to identify relevant supply-chain information, including cocoa origins, intermediate products, production practices, certifications, and environmental characteristics. The second research question examines the reliability and reproducibility of the data generated by AI-based web scraping by comparing repeated extractions, different AI models, and the generated information with the underlying sources.
 
 The study therefore addresses the following research questions:
 
@@ -104,334 +116,158 @@ The study therefore addresses the following research questions:
 
 # Methodology
 
-## AI Webscraping
+Data was collected twice (Test 1 and Test 2). For each, the list of domains was determined first and not changed throughout the test. Each test was run with five LLMs. Appendix 1 shows the 27 selected domains for Test 1; Test 2 uses a reduced list of eight domains (Appendix 2, see Test 2 below).
 
-Choice of domains: to make results more comparable between models, the list of domains remains is selected in the beginning and not changed later. Domains are found through search and selection of results. DESCRIBE THAT PROCESS HERE! APPEND LIST OF DOMAINS:
-
-- Find domains with what search entries? - programmed ones, plus swiss chocolate homepage, schweizer chocolatier homepage, chocolatier suisse homepage
-
-- vom llm prüfen lassen, false positives entfernen, nicht prüfbare von hand prüfen und approven/entfernen.
-
-- resultierende Liste: 27 hersteller domains See Appendix
-
-The workflow adapts an existing AI-based web-scraping method for coffee supply chains to cocoa. It searches eligible company websites for sourcing information, extracts records from relevant pages and reports with a language model, and stores the results as structured data. The extraction schema follows the attributes defined above and keeps the direct supplier's location separate from the origin of the cocoa beans. It also retains project, lot, exporter, certification, and report-year metadata for traceability and matching.
-
-The crawler processes page text and can use images and PDF reports as additional sources. PDFs are first processed for machine-readable text; image-based extraction is used when the text does not yield sufficient records. The same cocoa schema is used across these extraction routes. Unknown values are left empty rather than inferred, and certification labels are recorded only when the source links them to a supplier or product.
-
-Extracted records are saved in a raw data table with their source URL and source type. Country names and currencies are normalized where possible, and repeated records from the same source are merged or deduplicated. Cocoa records are then copied to the clean table without applying coffee-specific price, volume, or completeness rules. The source reference remains available for subsequent manual verification.
-
-## Chocolate producer domain identification
-
-Candidate domains are discovered through Brave Search and Exa using predefined queries in German, English, French, and Italian, or a user-supplied query. The searches target Swiss manufacturers of consumer chocolate and information about cocoa sourcing and supply-chain transparency. Results are reduced to unique, valid domains; blocked domains are excluded and previously stored domains are flagged. An LLM reviewer assesses each candidate based on the website title, metadata, and a short text sample. A domain is approved when it represents a Swiss manufacturer or brand owner of finished consumer chocolate products; evidence of cocoa sourcing is not required at this screening stage. Review decisions can be corrected manually.
+**Vision model.** For reading images and PDFs, all runs of both tests use the same vision model: Gemini 2.5 Flash Lite [@google_gemini25flashlite_2025]. It is cheap and, according to Google, well suited for this task. We expect the sustainability reports to be clearly legible PDFs, so a lightweight model should be sufficient. Because the vision model stays fixed, differences between runs come from the tested extraction model only.
 
 ## Test 1
 
-### Model selection
+In Test 1, the web scraper was meant to assemble data into a structure similar to that of the coffee scraper on which this project is based. The available data from the domains was to be assembled into distinct sales lots (e.g. Nestlé bought 3 tons of cocoa from this farm in that country). The test showed, however, that the available information on cocoa does not allow for such a level of detail. The results were mostly useless.
 
-The following models are tested in this study. Criteria: generally cheap and modern, from USA, China, Europe.
+**Model Selection.** The following models are tested in this study. Criteria: generally cheap and modern, from the USA, China and Europe.
 
-- DeepSeek 4.1 (0.07/0.5 \$/M); deepseek/deepseek-v4.1-flash
+- DeepSeek 4.1 (0.07/0.5 \$/M); deepseek/deepseek-v4.1-flash [@deepseek_v41flash_2026]
 
-- Nemotron 3.5 Lightning (NVIDIA) (0.025/0.12 \$/M); nvidia/nemotron-3.5-lightning
+- Nemotron 3.5 Lightning (0.025/0.12 \$/M); nvidia/nemotron-3.5-lightning [@nvidia_nemotron35lightning_2026]
 
-- Mistral Medium 3.1 (Mistral) (0.4/2 \$/M); mistralai/mistral-medium-3.1
+- Mistral Medium 3.1 (0.4/2 \$/M); mistralai/mistral-medium-3.1 [@mistral_medium31_2025]
 
-- GPT-6 Luna (OpenAI) (0.1/0.5 \$/M); openai/gpt-6-luna
+- GPT-6 Luna (0.1/0.5 \$/M); openai/gpt-6-luna [@openai_gpt6luna_2026]
 
-- Gemini Flash (Google) (3.8: 0.75/3.75 \$/M); google/gemini-3.8-flash
+- Gemini Flash (3.8: 0.75/3.75 \$/M); google/gemini-3.8-flash [@google_gemini38flash_2026]
 
-For reading images and PDFs, all runs use the same vision model: Gemini 2.5 Flash Lite (Google); google/gemini-2.5-flash-lite. It is cheap and, according to Google, well suited for this task. We expect the sustainability reports to be clearly legible PDFs, so a lightweight model should be sufficient. Because the vision model stays fixed, differences between runs come from the tested extraction model only.
-
-group the 150 generated data by process model and AI model (10 tables each) and find average deviation from mean between each of the data point.
-
-### Attributes
-
-The table of the target data in this research should contain one data point for each single direct source of cocoa products per consumer-chocolate producing Swiss company. For each entry there should be the following attributes:
-
-- id (number)
-
-- company (text)
-
-- product_type (list: cocoa pods, fermented cocoa beans, dried cocoa beans, roasted cocoa beans, cocoa nibs, cocoa mass/paste/liquor, cocoa cake, cocoa powder, cocoa butter, chocolate, other)
-
-- product_source_type (list: farmer, cooperative, trader, processor, other)
-
-- product_price_fob
-
-- product_price_currency
-
-- product_volume_kg
-
-- cocoa_variety
-
-- product_source_country (text)
-
-- product_source_region (text)
-
-- quantity (number in kg per year)
-
-- bean_source_world_region (list: Latinamerica, Africa, Asia, Oceania)
-
-- bean_source_country (text)
-
-- bean_source_region (text)
-
-- bean_source_village (text)
-
-- bean_source_farm (text)
-
-- bean_sort (text)
-
-- label_Fairtrade (bin)
-
-- label_Rainforest_Alliance_UTZ (bin)
-
-- label_EU_Organic (bin)
-
-- label_Swiss_Bio (bin)
-
-- label_Demeter (bin)
-
-- label_Natureland (bin)
-
-- label_ISO_34101 (bin)
-
-- label_Fair_for_Life (bin)
-
-- label_FSC (bin)
-
-- label_company_specific (text)
-
-- source_of_information_type (list: company report, company website, other report, other website)
-
-- source of information (text)
-
-- project_name (text)
-
-- lot_number (text)
-
-- exporter_name (text)
-
-- report_year (year of the report or sourcing data)
+**Attributes.** Test 1 used a lot-based structure intended to describe individual cocoa sourcing relationships. It could also represent an explicitly reported aggregate sourcing group without treating it as an individual transaction. The export attributes are listed in Appendix 3.
 
 ## Test 2
 
-Test 1 showed that the lot-based data structure does not fit the available sources (see manual data validation): the websites and reports of Swiss chocolate producers rarely describe individual lots, farms or exporters. They report aggregated sourcing information instead, such as the share of cocoa with a label (e.g. Fairtrade, Rainforest Alliance, organic), lists of origin countries, cocoa varieties, and the company's sourcing programs. Test 2 therefore changes the data structure, the domain selection, and the scope of the compared models.
+Test 1 showed that the lot-based data structure does not fit the available sources: the websites and reports of Swiss chocolate producers don't describe individual lots, farms or exporters. They report aggregated sourcing information instead, such as the share of cocoa with a label (e.g. Fairtrade, Rainforest Alliance, organic), lists of origin countries, cocoa varieties, and the company's sourcing programs. Test 2 therefore changes the data structure, the domain selection, and the scope of the compared models.
 
-### Data structure
-
-The table of the target data contains one row per producer/domain instead of one row per lot. Each row summarizes everything the company reports about its cocoa sourcing across all crawled pages and documents. The attributes are adapted accordingly:
+**Data structure.** The table of the target data contains one row per producer/domain instead of one row per lot. Each row summarizes everything the company reports about its cocoa sourcing across all crawled pages and documents, including the origin countries of ingredients, labels, and the share of products per label. The attributes are adapted accordingly:
 
 - Attributes that describe a single supply relationship (lot number, exporter name, project name, certification ID, price, farm, village) are dropped, because they are not reported at this level of detail.
 
-- Attributes that are naturally multi-valued are stored as lists within the single row.
+- Attributes that are naturally multi-valued are stored as lists within the single row, e.g. country of origin could hold "Ecuador, Colombia, Peru".
 
 - All production volumes are given in tonnes.
 
-- Each label has two columns: the share of the company's cocoa carrying the label (`label_<name>_cocoa_pct`, in percent, 0-100) and whether the company itself is certified (`label_<name>_company`, binary). Unknown values stay empty and are not inferred.
+- Labels are recorded per label as the share of the company's cocoa carrying the label and as a flag for company certification. Unknown values stay empty and are not inferred.
 
-- Each row keeps the source URLs and source types, so that every value can be verified manually.
+- Each row retains a list of source URLs and a separate single source URL, but individual values are not linked to specific sources.
 
-The attributes of the Test 2 table are:
+The Test 2 export attributes are listed in Appendix 4.
 
-- id (number)
+**Domain Selection.** In Test 1, most of the 27 domains did not contain any information on cocoa sourcing, and several were blocked by anti-bot protection. Test 2 therefore only uses 8 hand-selected domains for which the manual research (Appendix 1) found information on the cocoa source. The domains halba.ch and nestle.ch were blocked by anti-bot protection in Test 1; they are kept because they contain extensive sourcing information.
 
-- company (text)
+**Models.** Test 2 uses different models than Test 1. The slow-performing models of Test 1 are dropped; the models that performed well are kept, and larger, more expensive versions of the good ones are added. Grok is new. Here is a list of the LLMs used:
 
-- product_types (list: cocoa pods, fermented cocoa beans, dried cocoa beans, roasted cocoa beans, cocoa nibs, cocoa mass/paste/liquor, cocoa cake, cocoa powder, cocoa butter, chocolate, other)
+- Mistral Medium 3.1 (0.4/2 \$/M); mistralai/mistral-medium-3.1 [@mistral_medium31_2025]
 
-- product_source_types (list: farmer, cooperative, trader, processor, other)
+- GPT-6 Luna (0.1/0.5 \$/M); openai/gpt-6-luna [@openai_gpt6luna_2026]
 
-- product_source_countries (list; countries of the direct suppliers)
+- Mistral Large 4 (0.7/2.1 \$/M); mistralai/mistral-large-4-0 [@mistral_large4_2026]
 
-- cocoa_varieties (list)
+- GPT-6.1 Sol (2/10 \$/M); openai/gpt-6.1-sol [@openai_gpt61sol_2026]
 
-- bean_source_world_regions (list: Latinamerica, Africa, Asia, Oceania)
+- Grok 4.6 (2/6 \$/M); x-ai/grok-4.6 [@xai_grok46_2026]
 
-- bean_source_countries (list)
+**Statistical analyses.** For the statistical analysis, each model produced 10 runs of data (ten crawl runs for each of the five models). These were then aggregated, keeping the most frequently stated value. How often that value appeared across the 10 runs was also noted for each variable and can serve as an indicator of how sure the model is of a certain value. Cleaning and analysis were done in R [@rcoreteam_r_2026]. Missing model-run-company rows are added. Attributes empty across the dataset are dropped, and comma-separated lists are trimmed and alphabetically sorted so that ordering alone does not count as a difference. Metadata (model, run, company, ID, report year and source URL) is excluded from attribute comparisons.
 
-- bean_source_regions (list)
+Three descriptive comparisons are made on the resulting company-attribute cells:
 
-- cocoa_volume_t (number, tonnes of cocoa per year)
-
-- chocolate_volume_t (number, tonnes of chocolate per year)
-
-- reported_product_scope (text; products or brands to which the statements apply)
-
-- label_Fairtrade_cocoa_pct (%), label_Fairtrade_company (bin)
-
-- label_Rainforest_Alliance_UTZ_cocoa_pct (%), label_Rainforest_Alliance_UTZ_company (bin)
-
-- label_EU_Organic_cocoa_pct (%), label_EU_Organic_company (bin)
-
-- label_Swiss_Bio_cocoa_pct (%), label_Swiss_Bio_company (bin)
-
-- label_Organic_cocoa_pct (%), label_Organic_company (bin); generic organic claim without a specific label
-
-- label_Demeter_cocoa_pct (%), label_Demeter_company (bin)
-
-- label_Natureland_cocoa_pct (%), label_Natureland_company (bin)
-
-- label_ISO_34101_cocoa_pct (%), label_ISO_34101_company (bin)
-
-- label_Fair_for_Life_cocoa_pct (%), label_Fair_for_Life_company (bin)
-
-- label_FSC_cocoa_pct (%), label_FSC_company (bin)
-
-- label_Unspecified_cocoa_pct (%), label_Unspecified_company (bin); label named without a recognisable scheme
-
-- label_company_specific (text), label_company_specific_cocoa_pct (%)
-
-- source_of_information_type (list: company report, company website, other report, other website)
-
-- source_of_information (list of URLs)
-
-- report_year (year of the report or sourcing data)
-
-Extractions from several pages of the same domain are merged into the single row of that domain. Lists are combined (duplicates removed); for numeric values the value from the most recent report year is used, and on a tie the first one found; for label company flags, "true" wins. Differing numeric values are written to the application log, they are not flagged in the table; they are checked during manual validation. When a domain is crawled again, the new result is merged into the existing row.
-
-### Domain selection
-
-In Test 1, most of the 27 domains did not contain any information on cocoa sourcing, and several were blocked by anti-bot protection. These domains lowered the comparability of the models without providing usable data. Test 2 therefore only uses domains for which the manual research (Appendix 1) found information on the cocoa source. The following eight domains are kept:
-
-- aeschbach-chocolatier.ch
-
-- camillebloch.ch
-
-- chocolatstella.ch
-
-- felchlin.com
-
-- halba.ch
-
-- idilio.ch
-
-- nestle.ch
-
-- villars.com
-
-The domain list is fixed before the runs and is not changed afterwards, as in Test 1. The domains halba.ch and nestle.ch were blocked by anti-bot protection in Test 1; they are kept because they contain extensive sourcing information. If they are blocked again, this is recorded as a model-independent failure and the affected domain is excluded from the comparison of all models.
-
-### Models
-
-Test 2 uses fewer models than Test 1. The slow models of Test 1 are dropped; the models that performed well are kept, and larger, more expensive versions of the good ones are added. Grok is new. Prices in \$/M tokens (input/output):
-
-- Mistral Medium 3.1 (Mistral) (0.4/2 \$/M); mistralai/mistral-medium-3.1
-
-- GPT-6 Luna (OpenAI) (0.1/0.5 \$/M); openai/gpt-6-luna
-
-- Mistral Large 4 (Mistral) (0.7/2.1 \$/M); mistralai/mistral-large-4-0
-
-- GPT-6.1 Sol (OpenAI) (2/10 \$/M); openai/gpt-6.1-sol
-
-- Grok 4.6 (xAI) (2/6 \$/M); x-ai/grok-4.6
-
-The vision model stays fixed (Gemini 2.5 Flash Lite), so that differences between the runs come from the tested extraction model only.
-
-### Evaluation
-
-The evaluation follows the logic of Test 1, but on the producer level. For each domain, the extracted values are compared with the manual research from Appendix 1 and with the source pages. Reproducibility is assessed by repeating each run and comparing the rows of the same domain between runs and between models (agreement of origin countries, labels, and reported shares).
-
-The statistical analysis compares corresponding company-attribute cells, using the source URL to match companies. It excludes run metadata, identifiers and attributes empty across the full dataset, but includes company names and source information. Values are compared exactly after trimming whitespace; lists are compared as stored, including their order. Within each model, a cell is consistent if it matches across all available runs; cells empty in every run count as consistent, while empty versus populated cells do not. Between models, the first run of each model is compared pairwise: overlap is the percentage of matching, non-empty cells among cells populated by at least one model. These descriptive measures assess agreement, not accuracy against a reference.
+1.  **Within-model consistency:** values are compared across all ten runs for each model. A cell is consistent when it has one distinct value across runs; a cell missing in every run counts as consistent.
+2.  **Between-model agreement:** each model's per-cell majority value across ten runs is compared with every other model's. Missing values count in the denominator only when the other model has a value; cells missing for both models are excluded. Tied majorities are treated as missing.
+3.  **Manual-reference comparison:** the model majority values are aligned with the hand-collected table by source URL and attribute. Outcomes are classified as match, both empty, mismatch, missed (hand value only), or extra (model value only).
 
 # Results
 
-## Test 1 - Model performance and extraction results
+## Test 1 – Model performance and extraction results
 
-The first test evaluated five language models for extracting cocoa supply-chain information from the predefined set of 27 Swiss chocolate manufacturer domains. Each model was run once, while Gemini 2.5 Flash Lite was consistently used for image and PDF extraction to ensure comparability. Table X summarises the processing time, extraction output, domain coverage and technical errors observed during each run. Although Mistral Medium 3.1 achieved the highest extraction output and shortest processing time, substantial differences in performance were observed between models. The results also reveal technical limitations, particularly provider rate limits, page timeouts and domain accessibility. Differences in the number of extracted lots should be interpreted with caution, as duplicate company names and potentially repeated records were present in several runs.
+The first test evaluated five language models for extracting cocoa supply-chain information from the predefined set of 27 Swiss chocolate manufacturer domains. Each model was run once. Table 1 summarises the processing time, extraction output, domain coverage and technical errors observed during each run. Mistral Medium 3.1 achieved the highest extraction output and shortest processing time. Substantial differences in performance were observed between models. The results also reveal technical limitations, particularly provider rate limits, page timeouts and domain accessibility.
 
-**Table X: Overview of AI model performance in Test 1.**
+**Table 1: Overview of AI model performance in Test 1.**
 
 | Parameter | Run 1: DeepSeek V4.1 Flash | Run 2: Nemotron 3.5 Lightning | Run 3: Mistral Medium 3.1 | Run 4: GPT-6 Luna | Run 5: Gemini 3.8 Flash |
 |------------|------------|------------|------------|------------|------------|
 | **Extraction model** | DeepSeek | NVIDIA | Mistral | OpenAI | Google |
-| **Vision model** | Gemini 2.5 Flash Lite | Gemini 2.5 Flash Lite | Gemini 2.5 Flash Lite | Gemini 2.5 Flash Lite | Gemini 2.5 Flash Lite |
 | **Processing time** | 52 min | 70 min | 19 min | 26 min | 55 min |
 | **Extracted lots** | 36 | 5 | 69 | 38 | 21 |
-| **Company names** | Not recorded | 4 | 18 | 12 | 7 |
+| **Company names** | 11 | 4 | 18 | 12 | 7 |
 | **Domains evaluated** | 24/27 | 21/27 | 23/27 | 23/27 | 24/27 |
-| **Page timeouts (180 s)** | 1 | 7 | 0 | 0 | 2 |
-| **Vision rate-limit errors** | 8 | 6 | 0 | 2 | 2 |
-| **Truncated vision responses** | 1 | 0 | 1 | 1 | 1 |
-| **Additional domain failures** | None | 1 domain timeout; 2 extraction connection failures | None | None | None |
+| **Page timeouts (180s)** | 1 | 7 | 0 | 0 | 2 |
 | **Anti-bot blocked domains** | 3 | 3 | 4 | 4 | 3 |
-| **Price, quantity and volume fields** | Empty in all lots | – | – | – | – |
 
-*Notes:* All runs used the same predefined list of 27 domains. The number of extracted lots reflects the reported output after duplicate removal where specified. Company-name counts are not necessarily equivalent to unique companies, as several manufacturers appeared under different spellings. The three consistently blocked domains were nestle.com, nestle.ch and halba.ch. Maestrani.ch was additionally inaccessible in Runs 2–4 but successfully evaluated in Run 5. The reported technical errors refer to failures during the respective extraction workflows.
+*Notes:* The number of extracted lots reflects the reported output after duplicate removal where specified. Company-name counts are not necessarily equivalent to unique companies, as several manufacturers appeared under different spellings. The three consistently blocked domains were nestle.com, nestle.ch and halba.ch. Maestrani.ch was additionally inaccessible in Runs 2–4 but successfully evaluated in Run 5.
 
-## Test 2 – Model performance
+## Test 2 – Statistical evaluation of repeated runs
 
-Test 2 evaluated five extraction models using a fixed set of eight domains and Gemini 2.5 Flash Lite as the vision model. Each model was run up to three times to assess runtime, extraction output and technical reliability. Two domains (halba.ch and nestle.ch) were consistently blocked by anti-bot protection and therefore excluded from the comparison, leaving six successfully processed domains per run. The runtime per run in the following table did not vary between different runs of the same model by more than a few seconds. The following table summarises the computational performance and output characteristics of the tested models.
+Two of the eight selected domains, halba.ch and nestle.ch, were blocked and are not represented in the statistical comparison. The analysis therefore covers six domains and 17 non-metadata attributes, or 102 company-attribute cells per model.
 
-| Model | Provider / Model ID | Price (USD/M tokens, input/output) | Runtime per run | Profiles produced | Additional technical errors |
-|------------|------------|------------|------------|------------|------------|
-| Mistral Medium 3.1 | Mistral / `mistralai/mistral-medium-3.1` | 0.4 / 2.0 | \~4:00 min | 6 per run | None reported |
-| Mistral Large 4 | Mistral / `mistralai/mistral-large-4-0` | 0.7 / 2.1 | \~30 min | 6 per run | None reported |
-| GPT-6.1 Sol | OpenAI / `openai/gpt-6.1-sol` | 2.0 / 10.0 | \~6:00 min | 6 per run | 1 vision API rate-limit error (429) |
-| GPT-6 Luna | OpenAI / `openai/gpt-6-luna` | 0.1 / 0.5 | \~8:00 min | 6 per run | 2 vision API rate-limit errors (429) |
-| Grok 4.7\* | xAI / `x-ai/grok-4.7` | 2.0 / 6.0\*\* | \~24:00 min | 6 per run | 2 vision API rate-limit errors (429, both in Run 1) |
+**Within-model consistency.** Consistency ranged from 60.78% to 84.31%. OpenAI GPT-6 Sol was the most consistent model and Mistral Medium 3.1 the least. These percentages include cells empty in every run and therefore do not measure extraction completeness (see Graph 1).
 
-*All runs produced six profiles from the six accessible domains. The two unsuccessful domains were halba.ch (DataDome CAPTCHA) and nestle.ch (Cloudflare JavaScript challenge). These failures occurred consistently across models and are therefore not counted as model-specific errors.*
+![Graph 1: Within-model consistency across the ten runs.](statistical%20analysis/results/plots/test1_consistency_within_model.png){fig-alt="Bar chart of within-model consistency, from 60.78% to 84.31%." width="85%"}
 
-**Notes:**
+**Agreement between models.** Pairwise agreement between majority values ranged from 53.66% to 73.17%. The highest agreement was between GPT-6 Luna and GPT-6 Sol; the lowest was between the two Mistral models (see Graph 2).
 
-- Runtime refers to the complete extraction run, including website crawling and data processing, with Gemini 2.5 Flash Lite used for vision tasks.
+![Graph 2: Heatmap of pairwise agreement between model majority values.](statistical%20analysis/results/plots/test2_agreement_between_models.png){fig-alt="Heatmap showing pairwise agreement from 53.66% to 73.17%; diagonal cells are 100%." width="80%"}
 
-- Profiles produced refers to the number of successfully generated company/domain records, not the number of individual attributes extracted.
+**Agreement with hand-collected results.** Each model was compared with the manual reference over 102 cells. Overall agreement was 63.73–64.71%. Agreement on populated values was lower: recall ranged from 33.33% to 35.42%, and precision from 42.11% to 48.57%. The aggregate agreement score is strongly affected by the 49–50 jointly empty cells per model. The plot below (Graph 3) shows the distribution of comparison outcomes.
 
-- Felchlin source URLs provide an additional indication of extraction output volume. They are included as a descriptive indicator only, not as a direct measure of extraction quality.
-
-- Technical errors refer to additional failures beyond the two recurring anti-bot blocks. The reported 429 errors originated from the shared Gemini vision model through OpenRouter, rather than the tested extraction models.
-
-- Prices are the model API rates specified in the experimental setup, in USD per million input/output tokens. Actual API costs cannot be calculated without token consumption data.
-
-- The Grok model used in the runs was Grok 4.7 (`x-ai/grok-4.7`), although the original model specification lists Grok 4.6 (`x-ai/grok-4.6`). This discrepancy should be clarified in the methodology.
-
-## Test 2 - within-model consistency
-
-Across the six accessible companies and 18 retained attributes, 108 cells were compared per model. Mistral Large 4 had two runs; all other models had three.
-
-| Model              | Consistent cells | Consistency |
-|--------------------|-----------------:|------------:|
-| Mistral Medium 3.1 |         99 / 108 |      91.67% |
-| GPT-6.1 Sol        |         98 / 108 |      90.74% |
-| Grok 4.7           |         96 / 108 |      88.89% |
-| GPT-6 Luna         |         92 / 108 |      85.19% |
-| Mistral Large 4    |         90 / 108 |      83.33% |
-
-These percentages include cells empty in every run and are therefore not measures of extraction completeness.
-
-## Test 2 - consistency between models
-
-The first-run pairwise overlap ranged from 57.41% to 78.00%. The highest overlap was between GPT-6.1 Sol and Grok 4.7, and the lowest between the two Mistral models.
-
-| Model | Mistral Large 4 | Mistral Medium 3.1 | GPT-6 Luna | GPT-6.1 Sol | Grok 4.7 |
-|------------|-----------:|-----------:|-----------:|-----------:|-----------:|
-| Mistral Large 4 | 100% | 57.41% | 62.00% | 62.00% | 64.00% |
-| Mistral Medium 3.1 | 57.41% | 100% | 60.00% | 60.00% | 60.00% |
-| GPT-6 Luna | 62.00% | 60.00% | 100% | 77.55% | 76.00% |
-| GPT-6.1 Sol | 62.00% | 60.00% | 77.55% | 100% | 78.00% |
-| Grok 4.7 | 64.00% | 60.00% | 76.00% | 78.00% | 100% |
-
-The off-diagonal comparisons covered 49–55 cells populated by at least one model. The diagonal represents self-comparison.
+![Graph 3: Breakdown of matches, jointly empty cells, mismatches, missed values and extra values by model.](statistical%20analysis/results/plots/test3_outcome_breakdown.png){fig-alt="Stacked bars showing the shares of five outcomes for each model." width="85%"}
 
 # Discussion
 
-The results indicate ...
+The data structure used in Test 1 was taken from a similar project on coffee supply chains. It produced no usable results, because publicly available data on cocoa supply chains rarely contains information on specific trading lots. The results of Test 1 are therefore mostly empty and of no use. The data structure for Test 2 was developed by manually scanning several websites to see how the information is actually provided. In retrospect, this was the most critical step of the project, as it directly determines how effective the web scraper can be.
 
-### manual data validation
+The original coffee scraper had to be adapted extensively for cocoa and chocolate producers. The main reasons are the more complex supply chain and the way chocolate producers disclose the sources of their ingredients. Most producers give no information on their sources at all. Those who do usually report figures for the company as a whole rather than for individual products, and some information could only be found on the packaging of the chocolate itself.
 
-for each process model average the results. verify some data points manually. quantify diversion.
+The results of the different models vary considerably. On inspection, the differences between runs and between models do not follow any clear pattern. When a label or another attribute is present on a website, the models often fail to capture it in every run. Absence of data, by contrast, is captured more reliably: across runs, the models often agree fully that a value is missing.
 
-NO LOTS CAN BE CREATED FROM AVAILABLE DATA!
+Even runs of the same model vary considerably. This is surprising, as most of the data is not difficult to read from the websites and reports. It is usually either the presence or absence of a company's label certification, or a clear statement of how much of its chocolate is produced to a specific standard.
+
+Overall agreement between the models and the hand-collected data is about two thirds of all cells (63.7–64.7%), and this is very consistent across all Test 2 models. However, most cells are empty in both the model output and the manual table. On populated values, agreement is much lower, with recall of 33–35% and precision of 42–49%. The result quality of all models therefore appears roughly similar, and in each case only moderate at best.
+
+Mistral Medium 3.1 was the fastest and most productive model in Test 1, but the least consistent in Test 2 (60.78%) and the one with the lowest agreement with the other models. Speed and output volume therefore do not imply reliability. GPT-6 Sol is the most consistent model, but its recall and precision against the manual table (35.42% / 42.50%) are no better than those of the others, so consistency does not imply correctness. At 2/10 \$/M (input/output) compared with 0.1/0.5 \$/M for GPT-6 Luna, the higher cost buys no visible gain in accuracy.
 
 # Conclusions
 
-The main conclusions of this analysis are ...
+An existing coffee scraper was adapted to find Swiss chocolate manufacturers, crawl their websites, extract the data with an LLM into a fixed structure, and normalise it. This only worked once the data structure was redesigned: the lot-based structure of Test 1 yielded almost nothing, while the company-level structure of Test 2 fit what manufacturers actually publish. However, reliability is still limited. Overall, using AI for web scraping proved to be substantially less effective and more time-consuming than manual web scraping in this case.
 
-# References
+Some information is out of reach: part of the sourcing data appears only on packaging, and the crawler reads at most eight HTML pages and five PDFs per domain. Together with the domains blocked by bot protection, this means that an AI scraper is unlikely to cover all available information on its own. Some domains are completely out of reach due to bot protection.
 
-# Appendix 1: List of Domains
+The first step of any comparable AI web scraping project should be to examine by hand how the publicly available data is structured, in order to avoid wasting resources as happened in Test 1. Creating a suitable data model is critical and should be done carefully: any source of information that does not fit the data model well will be lost or misplaced.
+
+For the task of this project, AI-assisted web scraping was far less efficient than manual collection. Most websites could have been scanned by hand within a few minutes each, whereas setting up the AI workflow took much longer. The AI results were also inconsistent and, in this case, not trustworthy. The choice of LLM appears to depend little on price or provider: given a well-defined task, all tested models performed comparably. Additionally, model performance is expected to rise steeply in the coming months and years.
+
+AI web scraping may still hold potential. It is of limited use, however, when the data is poorly structured and only a few domains need to be scraped. Based on this project, the following recommendations can be made for improving the workflow:
+
+1.  **Explore the data before building the scraper.** Look at the sources and consider possible data structures before setting up the scraper. Once the list of domains is complete, an LLM scraper can first collect unstructured data from the sources (e.g. quotations containing the target information). The data model and the further extraction steps can then be derived from this collection.
+
+2.  **Keep questioning whether manual collection would be more efficient.** Setting up an effective scraper takes time, and its results are likely to be of lower quality than hand-collected data.
+
+3.  **Do not over-invest in model choice.** Which model is used matters less than expected. Testing a few models and evaluating their performance should quickly lead to a good choice. Models are also expected to improve month by month.
+
+4.  **Consider starting from scratch.** Building on an existing scraper project and adapting it led to some missteps and wrong assumptions. A new start might avoid these.
+
+5.  **Extend the workflow to make the scraper more generally applicable.** The current workflow has three main steps: finding domains, scraping them into a predefined structure, and normalising the data. If the data model is made flexible as well, the scraper could be useful for a variety of topics. The following workflow is proposed:
+
+    i.  Find domains/sources of interest. Keep the search terms open so the workflow can be applied to different products or companies.
+
+    ii. Scrape the domains for unstructured data on the topic of interest (e.g. all quotations about sources, amounts, prices and labels of avocado trade).
+
+    iii. Derive a sensible data model from the unstructured data that captures all important information (e.g. organised by lot, by company, or otherwise).
+
+    iv. Scrape again, this time producing structured data.
+
+    v.  Normalise and clean the data of multiple runs.
+
+    vi. Aggregate the runs into one dataset using the most frequent values, together with a measure of how often each value occurred.
+
+# References {.unnumbered}
+
+::: {#refs}
+:::
+
+# Appendix 1: List of Domains for test 1 {.unnumbered}
 
 Chocolate-producer domains used for the crawl (n = 27, all reviewed and approved; status as of 22.10.2026).
 
@@ -464,3 +300,110 @@ Chocolate-producer domains used for the crawl (n = 27, all reviewed and approved
 | 25 | teuscher.com | no report |
 | 26 | vanini.swiss | no report |
 | 27 | villars.com | no report, 30% of cocoa with Rainforest Alliance |
+
+# Appendix 2: List of Domains for test 2 {.unnumbered}
+
+Chocolate-producer domains selected for Test 2 (n = 8).
+
+|  \# | Domain                   |
+|----:|--------------------------|
+|   1 | aeschbach-chocolatier.ch |
+|   2 | camillebloch.ch          |
+|   3 | chocolatstella.ch        |
+|   4 | felchlin.com             |
+|   5 | halba.ch                 |
+|   6 | idilio.ch                |
+|   7 | nestle.ch                |
+|   8 | villars.com              |
+
+# Appendix 3: Test 1 attributes {.unnumbered}
+
+The columns below match the five Test 1 cocoa CSV exports (lot-based structure, see Methodology).
+
+- `company`: chocolate producer or brand owner.
+- `product_type`: one product category: cocoa pods, fermented cocoa beans, dried cocoa beans, roasted cocoa beans, cocoa nibs, cocoa mass/paste/liquor, cocoa cake, cocoa powder, cocoa butter, chocolate, or other.
+- `product_source_type`: one direct supplier type: farmer, cooperative, trader, processor, or other.
+- `individual_transaction_reported`: whether an individual purchase, contract, shipment, or delivery was explicitly reported. False indicates an explicitly aggregated relationship; empty indicates unknown.
+- `product_price_fob`: reported free-on-board price for the product.
+- `product_price_currency`: currency of the reported price.
+- `product_volume_kg`: product volume attributed to the source, in kilograms.
+- `cocoa_variety`: reported cocoa variety or cultivar.
+- `product_source_country`: country where the direct supplier is located.
+- `product_source_region`: region where the direct supplier is located.
+- `quantity`: explicitly reported annual quantity in kilograms, distinct from `product_volume_kg`.
+- `bean_source_world_region`: one bean-origin world region: Latinamerica, Africa, Asia, or Oceania.
+- `bean_source_country`: a single reported bean-origin country.
+- `bean_source_countries`: JSON list of countries in an explicitly reported multi-country sourcing group.
+- `bean_source_region`: bean-origin region.
+- `bean_source_village`: bean-origin village.
+- `bean_source_farm`: bean-origin farm.
+- `bean_sort`: reported bean grade, sort, or designation.
+- `reported_share_pct`: reported sourcing share in percent, associated with the stated group or scope.
+- `reported_product_scope`: description of the products covered by the reported share.
+
+The following binary label fields indicate whether the source linked the label to the supplier or product: 1 = yes, 0 = explicitly absent, empty = unknown.
+
+- `label_Fairtrade`
+- `label_Rainforest_Alliance_UTZ`
+- `label_EU_Organic`
+- `label_Swiss_Bio`
+- `label_Organic`: generic organic claim without a named scheme.
+- `label_Demeter`
+- `label_Natureland`
+- `label_ISO_34101`
+- `label_Fair_for_Life`
+- `label_FSC`
+
+Additional source and export metadata:
+
+- `label_company_specific`: other named company-specific label or certification.
+- `source_of_information_type`: one source type: company report, company website, other report, or other website.
+- `source_of_information`: URL or document identifying the information source.
+- `id`: database identifier for the exported record.
+- `report_year`: year of the sourcing data or report.
+- `project_name`: reported project name.
+- `lot_number`: reported lot number.
+- `exporter_name`: reported exporter name.
+- `source_url`: URL of the crawled source.
+
+The historical extraction schema also included `certification_id`, but this field was not included in the Test 1 cocoa CSV exports.
+
+# Appendix 4: Test 2 attributes {.unnumbered}
+
+The Test 2 cocoa CSV export contains the following columns. List-valued fields are stored as JSON arrays.
+
+- `company`: chocolate producer or brand owner.
+- `product_types`: list of cocoa or chocolate product types. Permitted values are cocoa pods, fermented cocoa beans, dried cocoa beans, roasted cocoa beans, cocoa nibs, cocoa mass/paste/liquor, cocoa cake, cocoa powder, cocoa butter, chocolate, and other.
+- `product_source_types`: list of direct supplier types: farmer, cooperative, trader, processor, or other.
+- `product_source_countries`: list of countries where direct suppliers are located.
+- `cocoa_varieties`: list of cocoa varieties or cultivars.
+- `bean_source_world_regions`: list of bean-origin world regions: Latinamerica, Africa, Asia, or Oceania.
+- `bean_source_countries`: list of bean-origin countries.
+- `bean_source_regions`: list of regions within bean-origin countries.
+- `cocoa_volume_t`: annual cocoa purchase or processing volume in tonnes.
+- `chocolate_volume_t`: annual chocolate production volume in tonnes.
+- `reported_product_scope`: description of the products or scope to which the reported percentages refer.
+
+For each label below, the `_cocoa_pct` column records the percentage of cocoa covered by the label (0–100), and the `_company` column records whether the company itself is certified (1 = yes, 0 = no, empty = unknown). A certified company does not necessarily imply a certified cocoa share, or vice versa.
+
+- `label_Fairtrade_cocoa_pct`, `label_Fairtrade_company`
+- `label_Rainforest_Alliance_UTZ_cocoa_pct`, `label_Rainforest_Alliance_UTZ_company`
+- `label_EU_Organic_cocoa_pct`, `label_EU_Organic_company`
+- `label_Swiss_Bio_cocoa_pct`, `label_Swiss_Bio_company`
+- `label_Organic_cocoa_pct`, `label_Organic_company`: generic organic claims without a named scheme.
+- `label_Demeter_cocoa_pct`, `label_Demeter_company`
+- `label_Natureland_cocoa_pct`, `label_Natureland_company`
+- `label_ISO_34101_cocoa_pct`, `label_ISO_34101_company`
+- `label_Fair_for_Life_cocoa_pct`, `label_Fair_for_Life_company`
+- `label_FSC_cocoa_pct`, `label_FSC_company`
+- `label_Unspecified_cocoa_pct`, `label_Unspecified_company`: sustainability-label claims without a specified label.
+
+Additional profile and export metadata:
+
+- `label_company_specific`: name or names of other company-specific labels or programmes.
+- `label_company_specific_cocoa_pct`: percentage of cocoa covered by the company-specific label or programme.
+- `source_of_information_type`: list of source types; the crawler classifies PDF URLs as company reports and other URLs as company websites.
+- `source_of_information`: list of URLs associated with the merged profile.
+- `id`: database identifier for the exported record.
+- `report_year`: reported data or report year; the latest available year is retained in a merged profile.
+- `source_url`: one source URL retained from the merged profile, separate from the URL list.

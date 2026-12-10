@@ -1,0 +1,81 @@
+model,source_url,attribute,value_model,value_hand,outcome,is_match
+SpaceXAI_Grok_4_6,https://felchlin.com,bean_source_countries,"Bolivia, Costa Rica, Dominican Republic, Ecuador, Ghana, Grenada, Indonesia, Madagascar, Sao Tome and Principe, São Tomé and Príncipe, Venezuela","Bolivia, Costa Rica, Dominican Republic, Ecuador, Ghana, Grenada, Indonesia, Madagascar, São Tomé and Príncipe, Venezuela",mismatch,FALSE
+MistralAI_Mistral_Large_4,https://idilio.ch,bean_source_regions,"Carenero, Carenero Urrutia, Cata Ocumare, Ocumare, Trinchera, Zulia","Barlovento, Los Trincheras, Ocumare de la Costa, Orinoco, Zulia",mismatch,FALSE
+MistralAI_Mistral_Medium_3_1,https://idilio.ch,bean_source_regions,Zulia,"Barlovento, Los Trincheras, Ocumare de la Costa, Orinoco, Zulia",mismatch,FALSE
+OpenAI_GPT_6_Luna,https://idilio.ch,bean_source_regions,Zulia,"Barlovento, Los Trincheras, Ocumare de la Costa, Orinoco, Zulia",mismatch,FALSE
+OpenAi_GPT_6_Sol,https://idilio.ch,bean_source_regions,Zulia,"Barlovento, Los Trincheras, Ocumare de la Costa, Orinoco, Zulia",mismatch,FALSE
+SpaceXAI_Grok_4_6,https://idilio.ch,bean_source_regions,"Carenero, Ocumare, Trinchera, Zulia","Barlovento, Los Trincheras, Ocumare de la Costa, Orinoco, Zulia",mismatch,FALSE
+SpaceXAI_Grok_4_6,https://felchlin.com,cocoa_varieties,"Criollo, Forastero Amelonado, Wildcacao","Criollo, Forastero Amelonado",mismatch,FALSE
+MistralAI_Mistral_Large_4,https://felchlin.com,label_company_specific,Felchlin Sélection; Fair Direct Cacao,1,mismatch,FALSE
+MistralAI_Mistral_Medium_3_1,https://felchlin.com,label_company_specific,Fair Direct Cacao,1,mismatch,FALSE
+OpenAI_GPT_6_Luna,https://felchlin.com,label_company_specific,Felchlin Sélection; Felchlin Fair Direct Cacao,1,mismatch,FALSE
+MistralAI_Mistral_Medium_3_1,https://felchlin.com,product_source_countries,"Ecuador, Ghana, Madagascar, Venezuela","Bolivia, Costa Rica, Dominican Republic, Ecuador, Ghana, Grenada, Indonesia, Madagascar, São Tomé and Príncipe, Venezuela",mismatch,FALSE
+MistralAI_Mistral_Large_4,https://idilio.ch,product_source_countries,Venezuela,Venezoela,mismatch,FALSE
+MistralAI_Mistral_Medium_3_1,https://idilio.ch,product_source_countries,Venezuela,Venezoela,mismatch,FALSE
+OpenAI_GPT_6_Luna,https://idilio.ch,product_source_countries,Venezuela,Venezoela,mismatch,FALSE
+OpenAi_GPT_6_Sol,https://idilio.ch,product_source_countries,Venezuela,Venezoela,mismatch,FALSE
+SpaceXAI_Grok_4_6,https://idilio.ch,product_source_countries,Venezuela,Venezoela,mismatch,FALSE
+OpenAI_GPT_6_Luna,https://felchlin.com,product_source_types,"cooperative, farmer, other, processor, trader","cooperative, farmer, processor, trader",mismatch,FALSE
+OpenAi_GPT_6_Sol,https://felchlin.com,product_source_types,"cooperative, farmer, other, processor, trader","cooperative, farmer, processor, trader",mismatch,FALSE
+OpenAI_GPT_6_Luna,https://idilio.ch,product_source_types,"farmer, other",farmer,mismatch,FALSE
+MistralAI_Mistral_Large_4,https://camillebloch.ch,product_types,"chocolate, dried cocoa beans",chocolate,mismatch,FALSE
+OpenAi_GPT_6_Sol,https://felchlin.com,product_types,"chocolate, cocoa butter, cocoa mass/paste/liquor, cocoa powder, fermented cocoa beans, other","chocolate, cocoa butter, cocoa mass/paste/liquor, cocoa powder, dried cocoa beans, fermented cocoa beans",mismatch,FALSE
+MistralAI_Mistral_Large_4,https://idilio.ch,product_types,"chocolate, dried cocoa beans",chocolate,mismatch,FALSE
+OpenAI_GPT_6_Luna,https://idilio.ch,product_types,"chocolate, dried cocoa beans, fermented cocoa beans",chocolate,mismatch,FALSE
+OpenAi_GPT_6_Sol,https://idilio.ch,product_types,"chocolate, dried cocoa beans, fermented cocoa beans",chocolate,mismatch,FALSE
+SpaceXAI_Grok_4_6,https://idilio.ch,product_types,"chocolate, dried cocoa beans",chocolate,mismatch,FALSE
+MistralAI_Mistral_Large_4,https://villars.com,product_types,chocolate,cocoa beans,mismatch,FALSE
+MistralAI_Mistral_Medium_3_1,https://villars.com,product_types,chocolate,cocoa beans,mismatch,FALSE
+OpenAI_GPT_6_Luna,https://villars.com,product_types,chocolate,cocoa beans,mismatch,FALSE
+OpenAi_GPT_6_Sol,https://villars.com,product_types,chocolate,cocoa beans,mismatch,FALSE
+SpaceXAI_Grok_4_6,https://villars.com,product_types,chocolate,cocoa beans,mismatch,FALSE
+MistralAI_Mistral_Large_4,https://www.chocolatstella.ch/de/die-welt-von-stella/nachhaltigkeit,product_types,"chocolate, dried cocoa beans",chocolate,mismatch,FALSE
+OpenAi_GPT_6_Sol,https://www.chocolatstella.ch/de/die-welt-von-stella/nachhaltigkeit,product_types,"chocolate, other",chocolate,mismatch,FALSE
+OpenAI_GPT_6_Luna,https://aeschbach-chocolatier.ch/nachhaltig-fair/,reported_product_scope,Rainforest Alliance-zertifizierter Kakao für unsere Schokolade,rainforest alliance,mismatch,FALSE
+OpenAi_GPT_6_Sol,https://aeschbach-chocolatier.ch/nachhaltig-fair/,reported_product_scope,Wir verwenden auch Rainforest Alliance-zertifizierter Kakao für unsere Schokolade.; Kakao für unsere Schokolade,rainforest alliance,mismatch,FALSE
+SpaceXAI_Grok_4_6,https://aeschbach-chocolatier.ch/nachhaltig-fair/,reported_product_scope,Kakao für unsere Schokolade,rainforest alliance,mismatch,FALSE
+MistralAI_Mistral_Medium_3_1,https://felchlin.com,reported_product_scope,cocoa and cocoa butter,Fair Direct Cacao,mismatch,FALSE
+OpenAi_GPT_6_Sol,https://felchlin.com,reported_product_scope,cocoa and cocoa butter,Fair Direct Cacao,mismatch,FALSE
+SpaceXAI_Grok_4_6,https://felchlin.com,reported_product_scope,cocoa and cocoa butter,Fair Direct Cacao,mismatch,FALSE
+MistralAI_Mistral_Large_4,https://aeschbach-chocolatier.ch/nachhaltig-fair/,source_of_information,https://aeschbach-chocolatier.ch/nachhaltig-fair/,https://aeschbach-chocolatier.ch/geschichte/,mismatch,FALSE
+OpenAI_GPT_6_Luna,https://aeschbach-chocolatier.ch/nachhaltig-fair/,source_of_information,https://aeschbach-chocolatier.ch/nachhaltig-fair/,https://aeschbach-chocolatier.ch/geschichte/,mismatch,FALSE
+OpenAi_GPT_6_Sol,https://aeschbach-chocolatier.ch/nachhaltig-fair/,source_of_information,https://aeschbach-chocolatier.ch/nachhaltig-fair/,https://aeschbach-chocolatier.ch/geschichte/,mismatch,FALSE
+SpaceXAI_Grok_4_6,https://aeschbach-chocolatier.ch/nachhaltig-fair/,source_of_information,https://aeschbach-chocolatier.ch/nachhaltig-fair/,https://aeschbach-chocolatier.ch/geschichte/,mismatch,FALSE
+MistralAI_Mistral_Large_4,https://camillebloch.ch,source_of_information,"https://camillebloch.ch/app/uploads/2023/04/Grundsatzerklaerung_D.pdf, https://camillebloch.ch/de/unsere-leidenschaft/nachhaltigkeit/",https://camillebloch.ch/de/unsere-leidenschaft/nachhaltigkeit/,mismatch,FALSE
+MistralAI_Mistral_Medium_3_1,https://camillebloch.ch,source_of_information,"https://camillebloch.ch/app/uploads/2023/04/Grundsatzerklaerung_D.pdf, https://camillebloch.ch/de/unsere-leidenschaft/nachhaltigkeit/",https://camillebloch.ch/de/unsere-leidenschaft/nachhaltigkeit/,mismatch,FALSE
+OpenAI_GPT_6_Luna,https://camillebloch.ch,source_of_information,"https://camillebloch.ch/app/uploads/2023/04/Grundsatzerklaerung_D.pdf, https://camillebloch.ch/de/unsere-leidenschaft/nachhaltigkeit/",https://camillebloch.ch/de/unsere-leidenschaft/nachhaltigkeit/,mismatch,FALSE
+OpenAi_GPT_6_Sol,https://camillebloch.ch,source_of_information,"https://camillebloch.ch/app/uploads/2023/04/Grundsatzerklaerung_D.pdf, https://camillebloch.ch/de/unsere-leidenschaft/nachhaltigkeit/",https://camillebloch.ch/de/unsere-leidenschaft/nachhaltigkeit/,mismatch,FALSE
+SpaceXAI_Grok_4_6,https://camillebloch.ch,source_of_information,"https://camillebloch.ch/app/uploads/2023/04/Grundsatzerklaerung_D.pdf, https://camillebloch.ch/de/unsere-leidenschaft/nachhaltigkeit/",https://camillebloch.ch/de/unsere-leidenschaft/nachhaltigkeit/,mismatch,FALSE
+MistralAI_Mistral_Large_4,https://felchlin.com,source_of_information,"https://felchlin.com, https://www.felchlin.com/de/nachhaltigkeit/initiativen-im-cacao-ursprung, https://www.felchlin.com/de/rohstoffe/cacao, https://www.felchlin.com/de/rohstoffe/herkunftsregionen, https://www.felchlin.com/uploads/philosophie/initiativen-ursprung/Nachhaltigkeitsinitiativen_Max-Felchlin-AG.pdf","https://felchlin.com, https://www.felchlin.com/de/nachhaltigkeit/initiativen-im-cacao-ursprung, https://www.felchlin.com/de/nachhaltigkeit/nachhaltigkeit, https://www.felchlin.com/de/neuigkeiten/felchlin-baut-engagement-aus, https://www.felchlin.com/de/rohstoffe/cacao, https://www.felchlin.com/de/rohstoffe/herkunftsregionen, https://www.felchlin.com/uploads/philosophie/initiativen-ursprung/Nachhaltigkeitsinitiativen_Max-Felchlin-AG.pdf, https://www.felchlin.com/uploads/philosophie/nachhaltigkeit/Nachhaltigkeitsinitiativen_Max-Felchlin-AG.pdf, https://www.felchlin.com/uploads/philosophie/nachhaltigkeit/Nachhaltigkeitsstrategie_Max-Felchlin-AG_2026-11-03-153801_vqke.pdf",mismatch,FALSE
+OpenAi_GPT_6_Sol,https://felchlin.com,source_of_information,"https://felchlin.com, https://www.felchlin.com/de/nachhaltigkeit/initiativen-im-cacao-ursprung, https://www.felchlin.com/de/nachhaltigkeit/nachhaltigkeit, https://www.felchlin.com/de/neuigkeiten/felchlin-baut-engagement-aus, https://www.felchlin.com/de/rohstoffe/herkunftsregionen, https://www.felchlin.com/uploads/philosophie/initiativen-ursprung/Nachhaltigkeitsinitiativen_Max-Felchlin-AG.pdf, https://www.felchlin.com/uploads/philosophie/nachhaltigkeit/Nachhaltigkeitsinitiativen_Max-Felchlin-AG.pdf, https://www.felchlin.com/uploads/philosophie/nachhaltigkeit/Nachhaltigkeitsstrategie_Max-Felchlin-AG_2026-11-03-153801_vqke.pdf","https://felchlin.com, https://www.felchlin.com/de/nachhaltigkeit/initiativen-im-cacao-ursprung, https://www.felchlin.com/de/nachhaltigkeit/nachhaltigkeit, https://www.felchlin.com/de/neuigkeiten/felchlin-baut-engagement-aus, https://www.felchlin.com/de/rohstoffe/cacao, https://www.felchlin.com/de/rohstoffe/herkunftsregionen, https://www.felchlin.com/uploads/philosophie/initiativen-ursprung/Nachhaltigkeitsinitiativen_Max-Felchlin-AG.pdf, https://www.felchlin.com/uploads/philosophie/nachhaltigkeit/Nachhaltigkeitsinitiativen_Max-Felchlin-AG.pdf, https://www.felchlin.com/uploads/philosophie/nachhaltigkeit/Nachhaltigkeitsstrategie_Max-Felchlin-AG_2026-11-03-153801_vqke.pdf",mismatch,FALSE
+SpaceXAI_Grok_4_6,https://felchlin.com,source_of_information,"https://felchlin.com, https://www.felchlin.com/de/nachhaltigkeit/initiativen-im-cacao-ursprung, https://www.felchlin.com/de/neuigkeiten/felchlin-baut-engagement-aus, https://www.felchlin.com/de/rohstoffe/herkunftsregionen, https://www.felchlin.com/uploads/philosophie/initiativen-ursprung/Nachhaltigkeitsinitiativen_Max-Felchlin-AG.pdf, https://www.felchlin.com/uploads/philosophie/nachhaltigkeit/Nachhaltigkeitsinitiativen_Max-Felchlin-AG.pdf, https://www.felchlin.com/uploads/philosophie/nachhaltigkeit/Nachhaltigkeitsstrategie_Max-Felchlin-AG_2026-11-03-153801_vqke.pdf","https://felchlin.com, https://www.felchlin.com/de/nachhaltigkeit/initiativen-im-cacao-ursprung, https://www.felchlin.com/de/nachhaltigkeit/nachhaltigkeit, https://www.felchlin.com/de/neuigkeiten/felchlin-baut-engagement-aus, https://www.felchlin.com/de/rohstoffe/cacao, https://www.felchlin.com/de/rohstoffe/herkunftsregionen, https://www.felchlin.com/uploads/philosophie/initiativen-ursprung/Nachhaltigkeitsinitiativen_Max-Felchlin-AG.pdf, https://www.felchlin.com/uploads/philosophie/nachhaltigkeit/Nachhaltigkeitsinitiativen_Max-Felchlin-AG.pdf, https://www.felchlin.com/uploads/philosophie/nachhaltigkeit/Nachhaltigkeitsstrategie_Max-Felchlin-AG_2026-11-03-153801_vqke.pdf",mismatch,FALSE
+MistralAI_Mistral_Large_4,https://idilio.ch,source_of_information,"https://idilio.ch, https://www.idilio.ch/pages/bean-to-bar, https://www.idilio.ch/pages/herkunftsschokolade",https://www.idilio.ch/collections/schokoladen,mismatch,FALSE
+MistralAI_Mistral_Medium_3_1,https://idilio.ch,source_of_information,"https://idilio.ch, https://www.idilio.ch/pages/herkunftsschokolade",https://www.idilio.ch/collections/schokoladen,mismatch,FALSE
+OpenAI_GPT_6_Luna,https://idilio.ch,source_of_information,"https://idilio.ch, https://www.idilio.ch/pages/bean-to-bar, https://www.idilio.ch/pages/herkunftsschokolade",https://www.idilio.ch/collections/schokoladen,mismatch,FALSE
+OpenAi_GPT_6_Sol,https://idilio.ch,source_of_information,"https://idilio.ch, https://www.idilio.ch/pages/bean-to-bar, https://www.idilio.ch/pages/herkunftsschokolade",https://www.idilio.ch/collections/schokoladen,mismatch,FALSE
+SpaceXAI_Grok_4_6,https://idilio.ch,source_of_information,"https://idilio.ch, https://www.idilio.ch/pages/bean-to-bar, https://www.idilio.ch/pages/herkunftsschokolade",https://www.idilio.ch/collections/schokoladen,mismatch,FALSE
+MistralAI_Mistral_Large_4,https://villars.com,source_of_information,https://villars.com,https://www.villars.com/de/villars-100-schweizer/,mismatch,FALSE
+MistralAI_Mistral_Medium_3_1,https://villars.com,source_of_information,https://villars.com,https://www.villars.com/de/villars-100-schweizer/,mismatch,FALSE
+OpenAI_GPT_6_Luna,https://villars.com,source_of_information,https://villars.com,https://www.villars.com/de/villars-100-schweizer/,mismatch,FALSE
+OpenAi_GPT_6_Sol,https://villars.com,source_of_information,https://villars.com,https://www.villars.com/de/villars-100-schweizer/,mismatch,FALSE
+SpaceXAI_Grok_4_6,https://villars.com,source_of_information,https://villars.com,https://www.villars.com/de/villars-100-schweizer/,mismatch,FALSE
+MistralAI_Mistral_Large_4,https://camillebloch.ch,source_of_information_type,"company report, company website",company website,mismatch,FALSE
+MistralAI_Mistral_Medium_3_1,https://camillebloch.ch,source_of_information_type,"company report, company website",company website,mismatch,FALSE
+OpenAI_GPT_6_Luna,https://camillebloch.ch,source_of_information_type,"company report, company website",company website,mismatch,FALSE
+OpenAi_GPT_6_Sol,https://camillebloch.ch,source_of_information_type,"company report, company website",company website,mismatch,FALSE
+SpaceXAI_Grok_4_6,https://camillebloch.ch,source_of_information_type,"company report, company website",company website,mismatch,FALSE
+MistralAI_Mistral_Large_4,https://felchlin.com,source_of_information_type,"company report, company website",comany website,mismatch,FALSE
+MistralAI_Mistral_Medium_3_1,https://felchlin.com,source_of_information_type,"company report, company website",comany website,mismatch,FALSE
+OpenAI_GPT_6_Luna,https://felchlin.com,source_of_information_type,"company report, company website",comany website,mismatch,FALSE
+OpenAi_GPT_6_Sol,https://felchlin.com,source_of_information_type,"company report, company website",comany website,mismatch,FALSE
+SpaceXAI_Grok_4_6,https://felchlin.com,source_of_information_type,"company report, company website",comany website,mismatch,FALSE
+MistralAI_Mistral_Large_4,https://idilio.ch,source_of_information_type,company website,company websites,mismatch,FALSE
+MistralAI_Mistral_Medium_3_1,https://idilio.ch,source_of_information_type,company website,company websites,mismatch,FALSE
+OpenAI_GPT_6_Luna,https://idilio.ch,source_of_information_type,company website,company websites,mismatch,FALSE
+OpenAi_GPT_6_Sol,https://idilio.ch,source_of_information_type,company website,company websites,mismatch,FALSE
+SpaceXAI_Grok_4_6,https://idilio.ch,source_of_information_type,company website,company websites,mismatch,FALSE
+MistralAI_Mistral_Large_4,https://villars.com,source_of_information_type,company website,company websites,mismatch,FALSE
+MistralAI_Mistral_Medium_3_1,https://villars.com,source_of_information_type,company website,company websites,mismatch,FALSE
+OpenAI_GPT_6_Luna,https://villars.com,source_of_information_type,company website,company websites,mismatch,FALSE
+OpenAi_GPT_6_Sol,https://villars.com,source_of_information_type,company website,company websites,mismatch,FALSE
+SpaceXAI_Grok_4_6,https://villars.com,source_of_information_type,company website,company websites,mismatch,FALSE

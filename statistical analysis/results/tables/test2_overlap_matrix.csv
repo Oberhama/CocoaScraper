@@ -1,0 +1,6 @@
+model,MistralAI_Mistral_Large_4,MistralAI_Mistral_Medium_3_1,OpenAI_GPT_6_Luna,OpenAi_GPT_6_Sol,SpaceXAI_Grok_4_6
+MistralAI_Mistral_Large_4,100,53.66,66.67,66.67,70.73
+MistralAI_Mistral_Medium_3_1,53.66,100,56.1,60.98,59.52
+OpenAI_GPT_6_Luna,66.67,56.1,100,73.17,62.5
+OpenAi_GPT_6_Sol,66.67,60.98,73.17,100,65.85
+SpaceXAI_Grok_4_6,70.73,59.52,62.5,65.85,100

@@ -1,0 +1,6 @@
+model,total_cells,consistent_cells,consistency_percentage
+OpenAi_GPT_6_Sol,102,86,84.31372549019608
+SpaceXAI_Grok_4_6,102,79,77.45098039215686
+OpenAI_GPT_6_Luna,102,77,75.49019607843137
+MistralAI_Mistral_Large_4,102,73,71.56862745098039
+MistralAI_Mistral_Medium_3_1,102,62,60.78431372549019

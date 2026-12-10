@@ -45,3 +45,6 @@ data/
 .claude/
 
 api_keys.env
+
+/.quarto/
+**/*.quarto_ipynb

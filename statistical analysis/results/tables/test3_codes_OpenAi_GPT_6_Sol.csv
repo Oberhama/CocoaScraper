@@ -1,0 +1,7 @@
+model,source_url,bean_source_countries,bean_source_regions,bean_source_world_regions,cocoa_varieties,label_EU_Organic_cocoa_pct,label_FSC_cocoa_pct,label_FSC_company,label_Rainforest_Alliance_UTZ_company,label_Swiss_Bio_cocoa_pct,label_company_specific,label_company_specific_cocoa_pct,product_source_countries,product_source_types,product_types,reported_product_scope,source_of_information,source_of_information_type
+by_hand,https://aeschbach-chocolatier.ch/nachhaltig-fair/,0,0,0,0,0,0,0,2,0,0,0,0,0,0,1,1,0
+by_hand,https://camillebloch.ch,0,0,0,0,0,0,0,0,0,0,0,0,2,0,2,1,1
+by_hand,https://felchlin.com,0,3,0,0,0,0,0,2,2,2,2,0,1,1,1,1,1
+by_hand,https://idilio.ch,0,1,0,3,0,0,0,0,0,0,0,1,0,1,2,1,1
+by_hand,https://villars.com,0,0,0,2,0,0,0,2,0,0,0,0,0,1,0,1,1
+by_hand,https://www.chocolatstella.ch/de/die-welt-von-stella/nachhaltigkeit,0,2,0,0,2,3,3,2,0,0,0,3,0,1,0,0,0
