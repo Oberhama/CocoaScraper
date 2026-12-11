@@ -117,7 +117,7 @@ test_2_all <- test_2_all %>%
       TRUE ~ company
     )
   )
-ss
+  
 # Some runs skipped companies. To make all runs comparable, add an empty row
 # for every missing model-run-company combination. The company name of these
 # rows is filled with the most frequent name used for that URL.
@@ -633,3 +633,230 @@ iwalk(hand_code_tables, function(code_table, model_name) {
 
 save_plot(hand_overlap_plot, "test3_agreement_with_hand_results")
 save_plot(hand_outcome_plot, "test3_outcome_breakdown")
+
+
+# ==================================================
+# 6. Test 4: How well was each variable found?
+#    Every single run (not the majority value) is compared with the
+#    hand-collected value. Needs section 0 to have been run.
+#
+#    Cells with a hand value:
+#      agreed    : same value (same set of entries for lists)
+#      partial   : lists share at least one entry, but are not identical
+#      different : model returned something else
+#      not found : model returned nothing (incl. companies a run skipped)
+#    Cells without a hand value:
+#      both empty / extra  -> reported separately, not part of the score
+# ==================================================
+
+# --- 6.1 Settings ---
+
+# Variables that are NOT about cocoa trade / producers: add their names here
+t4_exclude <- c()
+
+null_strings_t4 <- c("", "null", "none", "na", "n/a", "nan", "-")
+
+# Different spellings of the same thing (lower case, left = replaced by right).
+# Extend this after looking at test4_disagreements.csv
+synonyms_t4 <- c(
+  "ivory coast"              = "c\u00f4te d'ivoire",
+  "cote d'ivoire"            = "c\u00f4te d'ivoire",
+  "elfenbeink\u00fcste"      = "c\u00f4te d'ivoire",
+  "per\u00fa"                = "peru",
+  "dominikanische republik"  = "dominican republic",
+  "madagaskar"               = "madagascar",
+  "bolivien"                 = "bolivia",
+  "kolumbien"                = "colombia",
+  "yes"                      = "true",
+  "ja"                       = "true",
+  "no"                       = "false",
+  "nein"                     = "false"
+)
+
+# --- 6.2 Normalisation (applied identically to runs and hand results) ---
+
+normalize_item_t4 <- function(item) {
+  number <- str_remove(item, "\\s*%$")
+  if (str_detect(number, "^-?\\d+(\\.\\d+)?$")) {          # "12.0" == "12", "70 %" == "70"
+    return(format(as.numeric(number), scientific = FALSE, digits = 15, trim = TRUE))
+  }
+  if (item %in% names(synonyms_t4)) return(unname(synonyms_t4[item]))
+  item
+}
+
+normalize_value_t4 <- function(x) {
+  map_chr(as.character(x), function(value) {
+    if (is.na(value)) return(NA_character_)
+    value <- value %>%
+      str_remove_all('\\[|\\]|"') %>%
+      str_replace_all("\u2019", "'") %>%
+      str_to_lower() %>%
+      str_squish() %>%
+      str_remove_all("(?<=\\d)[,'](?=\\d{3}(?!\\d))") %>%     # 12,500 / 12'500 -> 12500
+      str_replace_all("(?<=\\d),(?=\\d{1,2}(?!\\d))", ".")    # 1,5 -> 1.5
+    parts <- str_squish(str_split(value, "[,;]")[[1]])
+    parts <- str_remove(parts, "\\.$")
+    parts <- parts[!parts %in% null_strings_t4]
+    if (length(parts) == 0) return(NA_character_)
+    paste(sort(unique(map_chr(parts, normalize_item_t4))), collapse = ", ")
+  })
+}
+
+# --- 6.3 Load runs and hand results (everything as text) ---
+
+runs_t4 <- read_csv(
+  file.path(data_folder, "test_2_all.csv"),
+  col_types = cols(.default = col_character())
+) %>%
+  mutate(source_url = normalize_source_url(source_url))
+
+hand_t4 <- read_delim(
+  file.path(data_folder, "results_by_hand.csv"),
+  col_types = cols(.default = col_character())
+) %>%
+  mutate(source_url = normalize_source_url(str_squish(source_url)))
+
+t4_columns <- setdiff(
+  intersect(names(runs_t4), names(hand_t4)),
+  c(metadata_columns, t4_exclude)
+)
+
+message("Variables compared: ", paste(t4_columns, collapse = ", "))
+message("Only in hand table (check spelling): ",
+        paste(setdiff(names(hand_t4), c(names(runs_t4), metadata_columns)), collapse = ", "))
+message("URLs in hand table without any run: ",
+        paste(setdiff(hand_t4$source_url, runs_t4$source_url), collapse = ", "))
+
+# Each company may appear only once per run and once in the hand table,
+# otherwise the counts would be wrong
+stopifnot(
+  !anyDuplicated(runs_t4[c("model", "run", "source_url")]),
+  !anyDuplicated(hand_t4$source_url)
+)
+
+runs_long_t4 <- runs_t4 %>%
+  select(model, run, source_url, all_of(t4_columns)) %>%
+  pivot_longer(all_of(t4_columns), names_to = "attribute", values_to = "value_model_raw") %>%
+  mutate(value_model = normalize_value_t4(value_model_raw))
+
+hand_long_t4 <- hand_t4 %>%
+  select(source_url, all_of(t4_columns)) %>%
+  pivot_longer(all_of(t4_columns), names_to = "attribute", values_to = "value_hand_raw") %>%
+  mutate(value_hand = normalize_value_t4(value_hand_raw))
+
+# --- 6.4 Compare every run with the hand value ---
+
+comparison_t4 <- runs_long_t4 %>%
+  inner_join(hand_long_t4, by = c("source_url", "attribute")) %>%
+  mutate(
+    shares_entry = map2_lgl(value_model, value_hand, function(m, h) {
+      !is.na(m) && !is.na(h) &&
+        length(intersect(str_split(m, ", ")[[1]], str_split(h, ", ")[[1]])) > 0
+    }),
+    outcome = case_when(
+      is.na(value_hand) & is.na(value_model) ~ "both empty",
+      is.na(value_hand)                      ~ "extra",
+      is.na(value_model)                     ~ "not found",
+      value_model == value_hand              ~ "agreed",
+      shares_entry                           ~ "partial",
+      TRUE                                   ~ "different"
+    )
+  ) %>%
+  select(-shares_entry)
+
+# --- 6.5 Counts per variable ---
+
+summarise_t4 <- function(data) {
+  data %>%
+    summarise(
+      companies_with_hand_data = n_distinct(source_url[!is.na(value_hand)]),
+      runs_compared = sum(!is.na(value_hand)),
+      agreed        = sum(outcome == "agreed"),
+      partial       = sum(outcome == "partial"),
+      different     = sum(outcome == "different"),
+      not_found     = sum(outcome == "not found"),
+      agreed_percentage = if_else(runs_compared > 0, 100 * agreed / runs_compared, NA_real_),
+      runs_without_hand_value = sum(is.na(value_hand)),
+      extra         = sum(outcome == "extra"),
+      .groups = "drop"
+    )
+}
+
+by_variable_t4 <- comparison_t4 %>%
+  group_by(attribute) %>%
+  summarise_t4() %>%
+  arrange(desc(agreed_percentage))
+
+by_model_variable_t4 <- comparison_t4 %>%
+  group_by(model, attribute) %>%
+  summarise_t4() %>%
+  arrange(attribute, desc(agreed_percentage))
+
+print(by_variable_t4, n = Inf, width = Inf)
+
+# --- 6.6 Plots ---
+
+variable_order_t4 <- by_variable_t4 %>%
+  filter(runs_compared > 0) %>%
+  arrange(agreed_percentage) %>%
+  pull(attribute)
+
+variable_plot_t4 <- comparison_t4 %>%
+  filter(!is.na(value_hand)) %>%
+  count(attribute, outcome) %>%
+  mutate(
+    attribute = factor(attribute, levels = variable_order_t4),
+    outcome = factor(outcome, levels = c("not found", "different", "partial", "agreed"))
+  ) %>%
+  ggplot(aes(x = attribute, y = n, fill = outcome)) +
+  geom_col(position = "fill") +
+  coord_flip() +
+  scale_y_continuous(labels = scales::percent) +
+  scale_fill_manual(
+    values = c(agreed = "#3976a8", partial = "#9ecae1",
+               different = "#d9534f", `not found` = "#f0ad4e"),
+    breaks = c("agreed", "partial", "different", "not found")
+  ) +
+  labs(
+    title = "How well was each variable found?",
+    subtitle = "All runs of all models vs. hand-collected values",
+    x = "Variable", y = "Share of runs", fill = "Outcome",
+    caption = "Only company-variable cells with a hand-collected value."
+  ) +
+  theme_minimal()
+
+heatmap_t4 <- by_model_variable_t4 %>%
+  filter(runs_compared > 0) %>%
+  ggplot(aes(x = model, y = factor(attribute, levels = variable_order_t4),
+             fill = agreed_percentage)) +
+  geom_tile(color = "white") +
+  geom_text(aes(label = sprintf("%.0f%%", agreed_percentage)), size = 3) +
+  scale_x_discrete(labels = function(x) str_wrap(pretty_model(x), 12)) +
+  scale_fill_gradient(low = "#f7fbff", high = "#6baed6", limits = c(0, 100), name = "%") +
+  labs(
+    title = "Agreement per variable and model",
+    subtitle = "Share of runs that agreed with the hand-collected value",
+    x = "Model", y = "Variable"
+  ) +
+  theme_minimal() +
+  theme(panel.grid = element_blank())
+
+print(variable_plot_t4)
+print(heatmap_t4)
+
+# --- 6.7 Export ---
+
+save_table(comparison_t4,        "test4_runs_vs_hand_by_cell")
+save_table(by_variable_t4,       "test4_by_variable")
+save_table(by_model_variable_t4, "test4_by_model_and_variable")
+save_table(
+  comparison_t4 %>%
+    filter(outcome %in% c("partial", "different")) %>%
+    count(attribute, source_url, value_hand, value_model, name = "n_runs") %>%
+    arrange(attribute, source_url, desc(n_runs)),
+  "test4_disagreements"
+)
+
+plot_height_t4 <- max(5, 0.35 * length(variable_order_t4) + 2)
+save_plot(variable_plot_t4, "test4_by_variable", width = 9, height = plot_height_t4)
+save_plot(heatmap_t4, "test4_by_model_and_variable", width = 10, height = plot_height_t4)

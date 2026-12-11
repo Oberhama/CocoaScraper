@@ -30,18 +30,6 @@ Comprehensive and high-quality supply chain data are particularly important for 
 
 This study investigates the use of AI-based web scraping to obtain detailed information on the cocoa supply chains of Swiss chocolate manufacturers. The main questions are which manufacturers source cocoa from which origins and, where possible, what environmentally relevant characteristics can be identified regarding cocoa production. The methodology is based on an existing approach developed for coffee supply chains and is adapted where necessary to the specific characteristics of cocoa. In addition to applying AI-based web scraping, a central aim of the study is to evaluate the quality of the resulting data by comparing repeated applications of the same models, different AI models, and the generated information with the underlying sources.
 
-## AI-based web scraping
-
-AI-based web scraping combines conventional website retrieval with language models that interpret page content and extract it into a predefined structure. The software was adapted from an existing coffee supply-chain scraper to collect information published by Swiss chocolate manufacturers.
-
-**Domain discovery and screening:** Potential source domains are identified via the Brave Search and Exa APIs, using predefined and custom queries on chocolate manufacturers and cocoa sourcing. Results are reduced to unique, valid domains. The user can inspect and correct these decisions, which matters because automated screening can produce false positives or fail to assess a site.
-
-**Crawling and extraction:** The crawler visits eligible sites, prioritizes links likely to contain sourcing, sustainability, and transparency information, and retrieves content with Crawl4AI and a browser. A configurable LLM extracts data according to a prompt and schema, leaving unsupported values empty. A vision model can interpret images and screenshots. Limits apply per domain: at most eight HTML pages and five PDFs, so not every page or report is necessarily inspected.
-
-**Merging and storage:** Extractions from several pages are merged per manufacturer (merge rules: see Test 2 in the Methodology). Data is stored in SQLite (raw to clean table), country names are normalized via a lookup table rather than an LLM, and results can be exported as CSV.
-
-**Setup:** The application is a local server with a browser interface, requiring the project dependencies, the Playwright Chromium browser, and API keys (Brave, Exa and OpenRouter).
-
 ## Cocoa Supply Chain Structure
 
 Cocoa is primarily cultivated in Latin America, West Africa, Southeast Asia, and Oceania. The processing of cocoa begins with the cultivation and harvesting of the cocoa fruit. After harvesting, the cocoa beans are removed from the pods and, together with the surrounding pulp, undergo fermentation. The beans are then dried, usually on or near the farm. These fermented and dried cocoa beans represent the main form in which cocoa is traded internationally.
@@ -116,6 +104,51 @@ The study therefore addresses the following research questions:
 
 # Methodology
 
+AI-based web scraping combines conventional website retrieval with language models that interpret page content and extract it into a predefined structure. The software was adapted from an existing coffee supply-chain scraper to collect information published by Swiss chocolate manufacturers.
+
+**Server and model roles.** The application runs as a local FastAPI server and is controlled through a browser interface. The server manages the domain list, starts background jobs, reports their progress and stores the results in a local SQLite database. It coordinates the tasks assigned to the language models; these are separate, task-specific model calls rather than autonomous agents deciding the entire workflow. Website retrieval and database processing run locally, while search queries and model requests are sent to the configured external API providers. The models themselves therefore do not need to run on the local server.
+
+**Domain discovery and screening.** The user starts a search using predefined or custom queries submitted to the Brave Search and Exa APIs. Results are filtered for valid, unique domains. When domains are added, a review job can send the homepage title, description and an excerpt of its text to an LLM. The model assesses whether the site belongs to a Swiss manufacturer or brand owner of finished consumer chocolate and returns a verdict and explanation. A failed review remains without a verdict; it is not automatically rejected. The user can inspect and correct the decisions. For each test, the domain list was fixed before data collection, as described below.
+
+**Crawling and extraction.** When the user starts a crawl, the server processes domains in a background job. Domains marked as false positives are excluded; approved domains and those without a review verdict can be crawled. Crawl4AI uses a browser to retrieve pages, while rule-based keyword scoring prioritizes links related to sourcing, sustainability and transparency. The text extraction model is instructed to return structured data matching a predefined schema. For Test 2 (see chapter below), the requested output is at most one cocoa sourcing profile per page, with unknown fields left empty.
+
+PDFs are first processed for text and tables; an optional parsing service and a vision model provide additional routes when needed. The vision model can also examine selected embedded images or page screenshots. It receives a separate instruction to extract only sourcing information visible in the images. These routes do not guarantee that all visual or textual information is captured: the crawler processes at most eight HTML pages and five PDFs per domain, and the PDF text and vision stages have their own page and size limits.
+
+**Merging and storage.** For Test 2, profiles from the retrieved pages are merged into one profile per manufacturer. Lists are combined without duplicate entries; for conflicting numeric values, the value associated with the latest reported year is retained, with the first value retained in a tie. The resulting raw profiles are stored in SQLite. After a successful crawl, the cocoa records are transferred to the clean table and reported country names are normalized using a lookup table rather than an LLM. Results can then be inspected and exported as CSV. The exported profile retains source URLs, but does not link each individual value to a specific source.
+
+```{mermaid}
+%%| fig-cap: "Data collection workflow and model tasks."
+flowchart TD
+    A["User: search and select domains"] --> B["Brave and Exa search APIs"]
+    B --> C["Filter and add domains"]
+    C --> D["LLM review of homepage preview"]
+    D --> E["User checks or corrects verdicts"]
+    E --> F["Crawl eligible domains"]
+    F --> G["Rule-based link selection and page retrieval"]
+    G --> H["Text LLM: extract structured profiles"]
+    G --> I["PDF text and tables"]
+    I --> H
+    G --> J["Selected images or screenshots"]
+    I --> K["PDF page images when needed"]
+    J --> L["Vision model: extract visible facts"]
+    K --> L
+    H --> M["Merge profiles per manufacturer"]
+    L --> M
+    M --> N["SQLite raw data"]
+    N --> O["Clean data and normalize countries"]
+    O --> P["Inspect and export CSV"]
+```
+
+**Examples of model instructions.** The following short excerpts illustrate the three principal model tasks in the current Test 2 workflow. They are excerpts, not the complete prompts; the full instructions also contain field mappings and output requirements.
+
+1.  **Domain review**, after candidate domains are added: “Analyze this website and determine whether it is the official website of a Swiss manufacturer or brand owner of consumer chocolate products. Return valid JSON.”
+2.  **Text extraction**, for retrieved page or report text: “Analyze this web page or report for cocoa sourcing data from a Swiss consumer-chocolate producer. Return valid JSON matching the supplied schema.” The prompt also instructs the model to “Use only information explicitly present in the source; use null when a value is unknown.”
+3.  **Vision extraction**, when selected images or PDF pages are sent to the vision model: “Extract the producer's cocoa sourcing profile visible in these images. Return JSON with AT MOST ONE profile”. It also specifies: “Extract only information visible in the image.”
+
+**Setup and availability.** Running the application requires the project dependencies, the Playwright Chromium browser and appropriate API credentials, including Brave, Exa and OpenRouter for the setup described here. The source code is available through the [CocoaScraper GitHub repository](https://github.com/Oberhama/CocoaScraper).
+
+## Data Collection
+
 Data was collected twice (Test 1 and Test 2). For each, the list of domains was determined first and not changed throughout the test. Each test was run with five LLMs. Appendix 1 shows the 27 selected domains for Test 1; Test 2 uses a reduced list of eight domains (Appendix 2, see Test 2 below).
 
 **Vision model.** For reading images and PDFs, all runs of both tests use the same vision model: Gemini 2.5 Flash Lite [@google_gemini25flashlite_2025]. It is cheap and, according to Google, well suited for this task. We expect the sustainability reports to be clearly legible PDFs, so a lightweight model should be sufficient. Because the vision model stays fixed, differences between runs come from the tested extraction model only.
@@ -172,11 +205,12 @@ The Test 2 export attributes are listed in Appendix 4.
 
 **Statistical analyses.** For the statistical analysis, each model produced 10 runs of data (ten crawl runs for each of the five models). These were then aggregated, keeping the most frequently stated value. How often that value appeared across the 10 runs was also noted for each variable and can serve as an indicator of how sure the model is of a certain value. Cleaning and analysis were done in R [@rcoreteam_r_2026]. Missing model-run-company rows are added. Attributes empty across the dataset are dropped, and comma-separated lists are trimmed and alphabetically sorted so that ordering alone does not count as a difference. Metadata (model, run, company, ID, report year and source URL) is excluded from attribute comparisons.
 
-Three descriptive comparisons are made on the resulting company-attribute cells:
+Four descriptive comparisons are made on the resulting company-attribute cells:
 
 1.  **Within-model consistency:** values are compared across all ten runs for each model. A cell is consistent when it has one distinct value across runs; a cell missing in every run counts as consistent.
 2.  **Between-model agreement:** each model's per-cell majority value across ten runs is compared with every other model's. Missing values count in the denominator only when the other model has a value; cells missing for both models are excluded. Tied majorities are treated as missing.
 3.  **Manual-reference comparison:** the model majority values are aligned with the hand-collected table by source URL and attribute. Outcomes are classified as match, both empty, mismatch, missed (hand value only), or extra (model value only).
+4.  **Variable-level retrieval:** each individual run, rather than the majority value, is compared with the hand-collected table by source URL and attribute. Where a hand value exists, outcomes are classified as agreed, partial (some but not all list entries shared, or additional ones returned), different, or not found, and counted per attribute and per model and attribute. Cells without a hand value are reported separately (both empty or extra) and excluded from the agreement percentage.
 
 # Results
 
@@ -214,6 +248,14 @@ Two of the eight selected domains, halba.ch and nestle.ch, were blocked and are 
 
 ![Graph 3: Breakdown of matches, jointly empty cells, mismatches, missed values and extra values by model.](statistical%20analysis/results/plots/test3_outcome_breakdown.png){fig-alt="Stacked bars showing the shares of five outcomes for each model." width="85%"}
 
+**Variable-level retrieval.** The performance of the models was also evaluated at the level of individual variables. Agreement with the hand-collected data varied across attributes, highlighting that some variables are easier for the models to extract reliably than others. The plot below (Graph 4) visualizes the agreement per variable and model.
+
+![Graph 4: Agreement per variable and model.](statistical%20analysis/results/plots/test4_by_model_and_variable.png){fig-alt="Heatmap showing agreement per variable and model." width="85%"}
+
+Graph 5 is a heatmap showing, for each attribute (rows) and model (columns), the percentage of individual runs that agreed with the hand-collected value, counting only companies where such a value exists.
+
+![Graph 5: Agreement per variable.](statistical%20analysis/results/plots/test4_by_variable.png){fig-alt="Heatmap showing agreement per variable." width="85%"}
+
 # Discussion
 
 The data structure used in Test 1 was taken from a similar project on coffee supply chains. It produced no usable results, because publicly available data on cocoa supply chains rarely contains information on specific trading lots. The results of Test 1 are therefore mostly empty and of no use. The data structure for Test 2 was developed by manually scanning several websites to see how the information is actually provided. In retrospect, this was the most critical step of the project, as it directly determines how effective the web scraper can be.
@@ -225,6 +267,8 @@ The results of the different models vary considerably. On inspection, the differ
 Even runs of the same model vary considerably. This is surprising, as most of the data is not difficult to read from the websites and reports. It is usually either the presence or absence of a company's label certification, or a clear statement of how much of its chocolate is produced to a specific standard.
 
 Overall agreement between the models and the hand-collected data is about two thirds of all cells (63.7–64.7%), and this is very consistent across all Test 2 models. However, most cells are empty in both the model output and the manual table. On populated values, agreement is much lower, with recall of 33–35% and precision of 42–49%. The result quality of all models therefore appears roughly similar, and in each case only moderate at best.
+
+Broad, standardised information on bean origin was found most reliably, with exact agreement of roughly 93% for world regions and 85% for source countries, followed at a distance by product source types and product types, which were often only partially matched. In contrast, detailed information such as bean source regions, certification labels, label-specific cocoa percentages and reported product scope was almost never reproduced exactly, either because the models returned nothing or because their values differed from the manual reference. This suggests that the models are better suited to giving an overview of where cocoa comes from than to extracting fine-grained supply-chain or certification details, which may be stated less explicitly or less consistently on company websites.
 
 Mistral Medium 3.1 was the fastest and most productive model in Test 1, but the least consistent in Test 2 (60.78%) and the one with the lowest agreement with the other models. Speed and output volume therefore do not imply reliability. GPT-6 Sol is the most consistent model, but its recall and precision against the manual table (35.42% / 42.50%) are no better than those of the others, so consistency does not imply correctness. At 2/10 \$/M (input/output) compared with 0.1/0.5 \$/M for GPT-6 Luna, the higher cost buys no visible gain in accuracy.
 
